@@ -9,6 +9,8 @@ import {
   HouseIcon,
   LayoutDashboardIcon,
   LayoutTemplateIcon,
+  PhoneIcon,
+  ReceiptTextIcon,
   LinkIcon,
   SparklesIcon,
   UserIcon,
@@ -28,6 +30,8 @@ const NAV = [
   { href: "/dashboard", label: "Обзор", icon: LayoutDashboardIcon },
   { href: "/dashboard/builder", label: "Конструктор", icon: LayoutTemplateIcon },
   { href: "/dashboard/profile", label: "Профиль", icon: UserIcon },
+  { href: "/dashboard/services", label: "Услуги", icon: ReceiptTextIcon },
+  { href: "/dashboard/contacts", label: "Контакты", icon: PhoneIcon },
   { href: "/dashboard/links", label: "Ссылки", icon: LinkIcon },
   { href: "/dashboard/projects", label: "Проекты", icon: FolderKanbanIcon },
   { href: "/dashboard/skills", label: "Навыки", icon: SparklesIcon },
@@ -36,23 +40,11 @@ const NAV = [
   { href: "/dashboard/analytics", label: "Аналитика", icon: ChartLineIcon },
 ];
 
-// Pages that change what /@username shows get the live preview next to them
-const PREVIEW_PAGES = new Set([
-  "/dashboard/builder",
-  "/dashboard/profile",
-  "/dashboard/links",
-  "/dashboard/projects",
-  "/dashboard/skills",
-  "/dashboard/resume",
-  "/dashboard/import",
-]);
-
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { data: me, isError } = useMe();
   const refreshMe = useRefreshMe();
-  const showPreview = PREVIEW_PAGES.has(pathname);
 
   useEffect(() => {
     if (me === null) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -75,10 +67,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     <div className="flex flex-1 flex-col">
       <header className="border-b">
         <div
-          className={cn(
-            "mx-auto flex h-14 w-full items-center justify-between px-4 sm:px-6",
-            showPreview ? "max-w-[1440px]" : "max-w-6xl",
-          )}
+          className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between px-4 sm:px-6"
         >
           <Link href="/dashboard" className="font-semibold tracking-tight">
             MyHub
@@ -109,16 +98,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </header>
-      {me && !me.email_verified && (
-        <div className="border-b bg-muted px-4 py-2 text-center text-sm">
-          Подтвердите email: ссылка отправлена на <span className="font-medium">{me.email}</span>
-        </div>
-      )}
       <div
-        className={cn(
-          "mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:flex-row md:gap-10 md:py-10",
-          showPreview ? "max-w-[1440px]" : "max-w-6xl",
-        )}
+        // The live preview stays on every page, so switching sections never shifts the layout
+        className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:flex-row md:gap-10 md:py-10"
       >
         <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:w-48 md:shrink-0 md:flex-col md:px-0">
           {NAV.map(({ href, label, icon: Icon }) => (
@@ -135,13 +117,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
-        <main className="min-w-0 flex-1">{children}</main>
-        {showPreview && (
-          <>
-            <LivePreviewPanel />
-            <LivePreviewButton />
-          </>
-        )}
+        {/* @container: page grids follow the space left next to the preview, not the viewport */}
+        <main className="@container min-w-0 flex-1">{children}</main>
+        <LivePreviewPanel />
+        <LivePreviewButton />
       </div>
     </div>
   );

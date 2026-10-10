@@ -45,6 +45,7 @@ function profile(
     experience: [],
     education: [],
     languages: [],
+    services: [],
     github: null,
     theme,
     ...data,

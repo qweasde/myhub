@@ -4,7 +4,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.accounts.models import User
-from apps.importer import tasks
+from apps.importer import tasks, views
 from apps.importer.models import ResumeImport
 
 DRAFT = {
@@ -54,8 +54,9 @@ DRAFT = {
         }
     ],
     "links": [{"title": "GitHub", "url": "https://github.com/x"}],
+    "about": "Пишу API.\n- Django",
 }
-ALL = ["profile", "experience", "education", "languages", "skills", "projects", "links"]
+ALL = ["profile", "about", "experience", "education", "languages", "skills", "projects", "links"]
 
 
 def pdf(content=b"%PDF-1.7 test"):
@@ -67,9 +68,20 @@ def configured(settings):
     settings.ANTHROPIC_API_KEY = "test"
 
 
-def test_upload_requires_configuration(api, settings):
+def test_non_hh_pdf_without_ai_is_rejected_with_a_hint(api, settings):
     settings.ANTHROPIC_API_KEY = ""
-    assert api.post("/api/v1/me/import/resume", {"file": pdf()}).status_code == 503
+    response = api.post("/api/v1/me/import/resume", {"file": pdf()})
+    assert response.status_code == 400
+    assert "hh.ru" in response.json()["file"][0]
+
+
+def test_hh_pdf_is_parsed_immediately_without_ai(api, settings):
+    settings.ANTHROPIC_API_KEY = ""
+    with mock.patch.object(views, "parse_hh_resume", return_value=DRAFT):
+        response = api.post("/api/v1/me/import/resume", {"file": pdf()})
+    assert response.status_code == 202
+    assert response.json()["status"] == "done"
+    assert response.json()["draft"]["profile"]["display_name"] == "Ислам"
 
 
 def test_upload_rejects_non_pdf(api, configured):
@@ -93,6 +105,7 @@ def test_parse_and_apply(api, configured):
     # The invalid website and the job without a start date are skipped
     assert applied == {
         "profile": 5,
+        "about": 1,
         "experience": 1,
         "education": 1,
         "languages": 1,

@@ -14,6 +14,8 @@ export type BlockConfigs = {
   education: { title: string };
   languages: { title: string };
   github: { title: string };
+  services: { title: string };
+  location: { title: string };
 };
 
 export type AnyBlock = { [T in BlockType]: { id: number; type: T; config: BlockConfigs[T] } }[BlockType];
@@ -99,10 +101,10 @@ export const BLOCKS: Record<BlockType, BlockMeta> = {
     fields: [titleField("Навыки")],
   },
   contact: {
-    label: "Контакты",
-    description: "Призыв связаться и кнопка «Написать»",
+    label: "Связаться",
+    description: "Кнопки WhatsApp, Telegram, звонка и записи",
     defaultTitle: "Связаться со мной",
-    dataHref: "/dashboard/profile",
+    dataHref: "/dashboard/contacts",
     fields: [
       titleField("Связаться со мной"),
       {
@@ -117,6 +119,20 @@ export const BLOCKS: Record<BlockType, BlockMeta> = {
   experience: resumeBlock("Опыт работы", "Места работы и должности"),
   education: resumeBlock("Образование", "Вузы и курсы"),
   languages: resumeBlock("Языки", "Языки и уровень владения"),
+  services: {
+    label: "Услуги и цены",
+    description: "Прайс-лист с ценами и длительностью",
+    defaultTitle: "Услуги и цены",
+    dataHref: "/dashboard/services",
+    fields: [titleField("Услуги и цены")],
+  },
+  location: {
+    label: "Адрес и часы",
+    description: "Где принимаете, карта и график работы",
+    defaultTitle: "Где и когда",
+    dataHref: "/dashboard/contacts",
+    fields: [titleField("Где и когда")],
+  },
   github: {
     label: "GitHub",
     description: "Репозитории, звёзды и языки из GitHub",

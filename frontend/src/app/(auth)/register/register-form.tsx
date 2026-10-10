@@ -50,7 +50,7 @@ export function RegisterForm({ className, defaultUsername = "", onSwitchMode }: 
     try {
       await auth.signup(email, username, password);
       await refreshMe();
-      toast.success("Аккаунт создан. Мы отправили письмо для подтверждения email.");
+      toast.success("Аккаунт создан");
       router.replace("/dashboard");
     } catch (error) {
       applyAuthErrors(error, form.setError, ["email", "username", "password"]);

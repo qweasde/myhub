@@ -6,7 +6,7 @@ from django.db import transaction
 from django.db.models import Max
 
 from apps.profiles import views as profile_views
-from apps.profiles.models import Profile
+from apps.profiles.models import Block, Profile
 from apps.profiles.serializers import (
     EducationSerializer,
     ExperienceSerializer,
@@ -15,9 +15,20 @@ from apps.profiles.serializers import (
     ProjectSerializer,
     SkillSerializer,
     SpokenLanguageSerializer,
+    clean_block_config,
 )
 
-SECTIONS = ["profile", "experience", "education", "languages", "skills", "projects", "links"]
+SECTIONS = [
+    "profile",
+    "about",
+    "experience",
+    "education",
+    "languages",
+    "skills",
+    "projects",
+    "links",
+]
+ABOUT_TITLE = "Обо мне"
 PROFILE_FIELDS = ["display_name", "profession", "bio", "location", "website", "contact_email"]
 MONTH = re.compile(r"^(\d{4})-(\d{2})$")
 
@@ -72,6 +83,18 @@ def apply_draft(profile: Profile, draft: dict, sections: set[str], overwrite_pro
 
     if "profile" in sections:
         result["profile"] = _apply_profile(profile, draft.get("profile") or {}, overwrite_profile)
+
+    if "about" in sections and (body := (draft.get("about") or "").strip()):
+        # The full "Обо мне" text becomes a text block on the page (the bio only has its start)
+        blocks = profile.blocks
+        exists = any(
+            b.config.get("body", "").strip() == body for b in blocks.filter(type=Block.Type.TEXT)
+        )
+        if not exists and blocks.count() < profile_views.MyBlocksViewSet.limit:
+            order = (blocks.aggregate(m=Max("order"))["m"] or 0) + 1
+            config = clean_block_config(Block.Type.TEXT, {"title": ABOUT_TITLE, "body": body})
+            Block.objects.create(profile=profile, type=Block.Type.TEXT, config=config, order=order)
+            result["about"] = 1
 
     if "experience" in sections:
         jobs = _Collection(profile, "experience", ExperienceSerializer, v.MyExperienceViewSet)

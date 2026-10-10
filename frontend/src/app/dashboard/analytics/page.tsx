@@ -60,7 +60,7 @@ export default function AnalyticsPage() {
         <Skeleton className="h-96" />
       ) : (
         <div className="flex flex-col gap-8">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
             <StatTile label="Просмотры" value={number.format(data.totals.views)} />
             <StatTile label="Уникальные посетители" value={number.format(data.totals.unique_visitors)} />
             <StatTile label="Клики по ссылкам" value={number.format(data.totals.clicks)} />
@@ -73,7 +73,7 @@ export default function AnalyticsPage() {
 
           {data.totals.views === 0 && data.totals.clicks === 0 ? <EmptyState /> : <DailyChart data={data} />}
 
-          <div className="grid gap-8 lg:grid-cols-3">
+          <div className="grid gap-8 @xl:grid-cols-2 @3xl:grid-cols-3">
             <BarList
               title="Популярные ссылки"
               unit="кликов"

@@ -19,11 +19,14 @@ type Draft = {
   skills: string[];
   projects: { title: string; description: string; technologies: string[]; url: string }[];
   links: { title: string; url: string }[];
+  /** Full "Обо мне" text from hh.ru resumes; becomes a text block on the page */
+  about?: string;
 };
 type Section = keyof Draft;
 
 const SECTIONS: { key: Section; label: string }[] = [
   { key: "profile", label: "Профиль" },
+  { key: "about", label: "Текст «Обо мне»" },
   { key: "experience", label: "Опыт работы" },
   { key: "education", label: "Образование" },
   { key: "languages", label: "Языки" },
@@ -42,7 +45,9 @@ const PROFILE_LABELS: Record<keyof Draft["profile"], string> = {
 };
 
 function sectionSize(draft: Draft, key: Section) {
-  return key === "profile" ? Object.values(draft.profile).filter(Boolean).length : draft[key].length;
+  if (key === "profile") return Object.values(draft.profile).filter(Boolean).length;
+  if (key === "about") return draft.about?.trim() ? 1 : 0;
+  return draft[key]?.length ?? 0;
 }
 
 export function ResumeImportCard() {
@@ -84,8 +89,8 @@ export function ResumeImportCard() {
         <div>
           <h2 className="font-medium">Резюме в PDF</h2>
           <p className="text-sm text-muted-foreground">
-            Загрузите резюме, и мы разберём его на опыт, образование, навыки и ссылки. Перед сохранением вы увидите,
-            что нашлось, и выберете нужное.
+            Загрузите резюме с hh.ru: на странице резюме нажмите «Скачать» и выберите PDF. Мы разберём его на опыт,
+            образование, навыки и ссылки, а перед сохранением покажем, что нашлось.
           </p>
         </div>
       </div>
@@ -108,7 +113,9 @@ export function ResumeImportCard() {
           <Button onClick={() => input.current?.click()} disabled={upload.isPending}>
             <UploadIcon /> {upload.isPending ? "Загружаем…" : "Выбрать PDF"}
           </Button>
-          <p className="text-xs text-muted-foreground">До 10 МБ. Файл удаляется сразу после разбора.</p>
+          <p className="text-xs text-muted-foreground">
+            PDF до 10 МБ. Сам файл не сохраняется, только то, что вы добавите в профиль.
+          </p>
         </div>
       ) : status === "done" && job.data?.draft ? (
         <DraftReview jobId={jobId} draft={job.data.draft as Draft} onDone={reset} queryClient={queryClient} />
@@ -225,6 +232,13 @@ function SectionPreview({ draft, section }: { draft: Draft; section: Section }) 
               </div>
             ))}
         </dl>
+      );
+    case "about":
+      return (
+        <>
+          <p className="line-clamp-4 whitespace-pre-line text-foreground">{draft.about}</p>
+          <p className="mt-1 text-xs">Добавится на страницу отдельным текстовым блоком</p>
+        </>
       );
     case "experience":
       return (

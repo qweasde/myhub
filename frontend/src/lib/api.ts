@@ -10,6 +10,7 @@ export type Link = Schemas["Link"];
 export type LinkIcon = Schemas["IconEnum"];
 export type Project = Schemas["Project"];
 export type Skill = Schemas["Skill"];
+export type Service = Schemas["Service"];
 export type Experience = Schemas["Experience"];
 export type Education = Schemas["Education"];
 export type SpokenLanguage = Schemas["SpokenLanguage"];

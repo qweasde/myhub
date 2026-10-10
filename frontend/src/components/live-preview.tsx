@@ -21,22 +21,15 @@ function usePreviewData(): ProfileViewData | undefined {
   const experience = useCollection("experience").list.data;
   const education = useCollection("education").list.data;
   const languages = useCollection("languages").list.data;
+  const services = useCollection("services").list.data;
   const github = useGitHub().status.data;
 
   return useMemo(() => {
-    if (!profile || !blocks || !links || !projects || !skills || !experience || !education || !languages || !github) {
+    if (!profile || !blocks || !links || !projects || !skills || !experience || !education || !languages || !services || !github) {
       return undefined;
     }
     return {
-      username: profile.username,
-      display_name: profile.display_name,
-      profession: profile.profession,
-      bio: profile.bio,
-      location: profile.location,
-      website: profile.website,
-      contact_email: profile.contact_email,
-      avatar: profile.avatar,
-      theme: profile.theme,
+      ...profile,
       blocks: blocks.filter((b) => b.is_visible ?? true) as unknown as AnyBlock[],
       links: links.filter((l) => l.is_visible ?? true).map(({ id, title, url, icon }) => ({ id, title, url, icon })),
       projects,
@@ -44,9 +37,10 @@ function usePreviewData(): ProfileViewData | undefined {
       experience,
       education,
       languages,
+      services,
       github: github.account?.synced_at ? github.account : null,
     };
-  }, [profile, blocks, links, projects, skills, experience, education, languages, github]);
+  }, [profile, blocks, links, projects, skills, experience, education, languages, services, github]);
 }
 
 function PreviewBody() {

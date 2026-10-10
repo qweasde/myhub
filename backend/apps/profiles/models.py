@@ -39,6 +39,36 @@ class Profile(models.Model):
     avatar = models.ImageField(upload_to=upload_avatar, blank=True)
     theme = models.CharField(max_length=20, choices=Theme.choices, default=Theme.MINIMAL)
     is_published = models.BooleanField(default=True)
+
+    # Shown next to the name, e.g. "Принимаю запись"
+    status = models.CharField(max_length=60, blank=True)
+
+    # How clients get in touch; `primary_action` is the main button of the page
+    class Action(models.TextChoices):
+        WHATSAPP = "whatsapp", "WhatsApp"
+        TELEGRAM = "telegram", "Telegram"
+        PHONE = "phone", "Звонок"
+        BOOKING = "booking", "Онлайн-запись"
+        EMAIL = "email", "Email"
+
+    phone = models.CharField(max_length=20, blank=True)  # digits with a leading +
+    whatsapp = models.CharField(max_length=20, blank=True)
+    telegram = models.CharField(max_length=32, blank=True)  # username without @
+    booking_url = models.URLField(max_length=500, blank=True)
+    primary_action = models.CharField(max_length=20, choices=Action.choices, blank=True)
+
+    # Where the person works
+    class WorkFormat(models.TextChoices):
+        OFFICE = "office", "В кабинете / салоне"
+        VISIT = "visit", "Выезд к клиенту"
+        ONLINE = "online", "Онлайн"
+
+    work_formats = models.JSONField(default=list, blank=True)
+    address = models.CharField(max_length=200, blank=True)
+    address_note = models.CharField(max_length=120, blank=True)  # metro, floor, entrance
+    visit_area = models.CharField(max_length=200, blank=True)
+    # Seven entries, Monday first: null for a day off or {"from": "10:00", "to": "20:00"}
+    hours = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -110,6 +140,29 @@ class Skill(OrderedModel):
         return self.name
 
 
+class Service(OrderedModel):
+    """A line of the price list."""
+
+    class PriceType(models.TextChoices):
+        FIXED = "fixed", "Фиксированная"
+        FROM = "from", "От"
+        NEGOTIABLE = "negotiable", "По договорённости"
+
+    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="services")
+    title = models.CharField(max_length=100)
+    price = models.PositiveIntegerField(null=True, blank=True)  # roubles
+    price_type = models.CharField(max_length=20, choices=PriceType.choices, default=PriceType.FIXED)
+    duration = models.PositiveSmallIntegerField(null=True, blank=True)  # minutes
+    description = models.CharField(max_length=500, blank=True)
+    category = models.CharField(max_length=60, blank=True)  # groups the price list
+
+    class Meta(OrderedModel.Meta):
+        pass
+
+    def __str__(self):
+        return self.title
+
+
 class Block(OrderedModel):
     """A section of the public page. What it shows comes from the profile; `config` tweaks it."""
 
@@ -124,6 +177,8 @@ class Block(OrderedModel):
         EDUCATION = "education", "Образование"
         LANGUAGES = "languages", "Языки"
         GITHUB = "github", "GitHub"
+        SERVICES = "services", "Услуги и цены"
+        LOCATION = "location", "Адрес и часы"
 
     # Every type except TEXT may appear at most once per profile
     REPEATABLE = {Type.TEXT}
@@ -142,7 +197,14 @@ class Block(OrderedModel):
         return f"{self.get_type_display()} (@{self.profile.user.username})"
 
 
-DEFAULT_BLOCKS = [Block.Type.PROFILE, Block.Type.LINKS, Block.Type.PROJECTS, Block.Type.SKILLS]
+# A business card for a self-employed specialist: who, what and how much, where, how to reach
+DEFAULT_BLOCKS = [
+    Block.Type.PROFILE,
+    Block.Type.SERVICES,
+    Block.Type.LOCATION,
+    Block.Type.CONTACT,
+    Block.Type.LINKS,
+]
 
 
 def create_default_blocks(profile: Profile) -> None:

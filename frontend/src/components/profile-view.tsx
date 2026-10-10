@@ -1,8 +1,17 @@
 // The public page, rendered from blocks. No hooks: used by the server-rendered /@username
 // page and by the client-side live preview in the dashboard builder.
-import { ExternalLinkIcon, MailIcon, MapPinIcon, StarIcon } from "lucide-react";
+import { ExternalLinkIcon, MapPinIcon, StarIcon } from "lucide-react";
 import NextLink from "next/link";
 import { LinkIcon } from "@/components/link-icon";
+import {
+  ContactButtonsBlock,
+  hasLocation,
+  LocationBlock,
+  PrimaryButton,
+  ServicesBlock,
+} from "@/components/profile-blocks";
+import { StickyAction } from "@/components/sticky-action";
+import { contactButtons } from "@/lib/contacts";
 import type { Project, PublicGitHub, PublicProfile } from "@/lib/api";
 import { type AnyBlock, type BlockConfigs, blockTitle } from "@/lib/blocks";
 import { THEMES } from "@/lib/themes";
@@ -24,12 +33,14 @@ type Theme = (typeof THEMES)[keyof typeof THEMES];
 export function ProfileView({ profile, preview, className }: Props) {
   const themeName = profile.theme ?? "minimal";
   const theme = THEMES[themeName];
+  const main = contactButtons(profile)[0];
+  const sticky = !preview && main;
   return (
     <div
       data-profile-theme={themeName}
       className={cn("bg-background text-foreground", theme.page, theme.font, className)}
     >
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-10 px-5 py-14">
+      <div className={cn("mx-auto flex w-full max-w-2xl flex-col gap-10 px-5 py-14", sticky && "max-sm:pb-32")}>
         {profile.blocks.map((block) =>
           preview ? (
             // Anchor for the builder: clicking a block there scrolls the preview here
@@ -47,6 +58,7 @@ export function ProfileView({ profile, preview, className }: Props) {
           </NextLink>
         </footer>
       </div>
+      {sticky && <StickyAction button={main} />}
     </div>
   );
 }
@@ -159,11 +171,35 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
       ) : (
         <Placeholder show={preview}>Подключите GitHub в разделе «Импорт»</Placeholder>
       );
-    case "contact":
-      return profile.contact_email ? (
-        <ContactBlock title={blockTitle(block)} text={block.config.text} email={profile.contact_email} theme={theme} />
+    case "contact": {
+      const buttons = contactButtons(profile);
+      return buttons.length ? (
+        <ContactButtonsBlock
+          title={blockTitle(block)}
+          text={block.config.text}
+          buttons={buttons}
+          phone={profile.phone}
+          theme={theme}
+        />
       ) : (
-        <Placeholder show={preview}>Укажите «Email для связи» в профиле, чтобы показать контакты</Placeholder>
+        <Placeholder show={preview}>Добавьте телефон, WhatsApp или Telegram в разделе «Контакты»</Placeholder>
+      );
+    }
+    case "services":
+      return profile.services?.length ? (
+        <Section title={blockTitle(block)} theme={theme}>
+          <ServicesBlock services={profile.services} theme={theme} />
+        </Section>
+      ) : (
+        <Placeholder show={preview}>Добавьте услуги и цены в разделе «Услуги»</Placeholder>
+      );
+    case "location":
+      return hasLocation(profile) ? (
+        <Section title={blockTitle(block)} theme={theme}>
+          <LocationBlock profile={profile} theme={theme} />
+        </Section>
+      ) : (
+        <Placeholder show={preview}>Укажите адрес или часы работы в разделе «Контакты»</Placeholder>
       );
   }
 }
@@ -188,6 +224,7 @@ function Placeholder({ show, children }: { show?: boolean; children: React.React
 
 function HeaderBlock({ profile, theme }: { profile: ProfileViewData; theme: Theme }) {
   const name = profile.display_name || `@${profile.username}`;
+  const main = contactButtons(profile)[0];
   return (
     <header className="flex flex-col items-center gap-3 text-center">
       {profile.avatar ? (
@@ -200,9 +237,15 @@ function HeaderBlock({ profile, theme }: { profile: ProfileViewData; theme: Them
           {(profile.display_name || profile.username)[0]}
         </div>
       )}
-      <div>
+      <div className="flex flex-col items-center gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
         {profile.profession && <p className="text-muted-foreground">{profile.profession}</p>}
+        {profile.status && (
+          <span className="mt-1 flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 [[data-profile-theme=dark]_&]:text-emerald-400 [[data-profile-theme=developer]_&]:text-emerald-400 [[data-profile-theme=creative]_&]:bg-white/90">
+            <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+            {profile.status}
+          </span>
+        )}
       </div>
       {(profile.location || profile.website) && (
         <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -224,6 +267,7 @@ function HeaderBlock({ profile, theme }: { profile: ProfileViewData; theme: Them
         </div>
       )}
       {profile.bio && <p className="max-w-prose whitespace-pre-line">{profile.bio}</p>}
+      {main && <PrimaryButton button={main} main className="mt-2 w-full max-w-xs" />}
     </header>
   );
 }
@@ -367,21 +411,5 @@ function GitHubBlock({ github, theme }: { github: PublicGitHub; theme: Theme }) 
         </div>
       )}
     </div>
-  );
-}
-
-function ContactBlock({ title, text, email, theme }: { title: string; text: string; email: string; theme: Theme }) {
-  return (
-    <section className={cn("flex flex-col items-center gap-3 px-6 py-8 text-center", theme.contact)}>
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {text && <p className="max-w-prose text-muted-foreground">{text}</p>}
-      <a
-        href={`mailto:${email}`}
-        className="mt-1 flex items-center gap-2 rounded-full bg-profile-accent px-5 py-2.5 text-sm font-medium text-profile-accent-foreground"
-      >
-        <MailIcon className="size-4" /> Написать
-      </a>
-      <span className="text-sm text-muted-foreground">{email}</span>
-    </section>
   );
 }

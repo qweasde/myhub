@@ -9,7 +9,9 @@ import {
   LayoutTemplateIcon,
   LinkIcon,
   MailIcon,
+  MapPinIcon,
   PlusIcon,
+  ReceiptTextIcon,
   Settings2Icon,
   SparklesIcon,
   TypeIcon,
@@ -56,6 +58,8 @@ const ICONS: Record<BlockType, LucideIcon> = {
   education: GraduationCapIcon,
   languages: LanguagesIcon,
   github: GitBranchIcon,
+  services: ReceiptTextIcon,
+  location: MapPinIcon,
 };
 
 function TemplateButton() {

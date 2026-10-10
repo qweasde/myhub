@@ -534,6 +534,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD over the current user's items + bulk reorder. Subclasses set model/serializer/limit. */
+        get: operations["me_services_list"];
+        put?: never;
+        /** @description CRUD over the current user's items + bulk reorder. Subclasses set model/serializer/limit. */
+        post: operations["me_services_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/services/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description CRUD over the current user's items + bulk reorder. Subclasses set model/serializer/limit. */
+        delete: operations["me_services_destroy"];
+        options?: never;
+        head?: never;
+        /** @description CRUD over the current user's items + bulk reorder. Subclasses set model/serializer/limit. */
+        patch: operations["me_services_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/me/services/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description CRUD over the current user's items + bulk reorder. Subclasses set model/serializer/limit. */
+        post: operations["me_services_reorder_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/skills": {
         parameters: {
             query?: never;
@@ -682,6 +735,7 @@ export interface components {
         };
         ApplyResult: {
             profile: number;
+            about: number;
             experience: number;
             education: number;
             languages: number;
@@ -692,6 +746,8 @@ export interface components {
         ApplyTemplate: {
             template: components["schemas"]["TemplateEnum"];
         };
+        /** @enum {unknown} */
+        BlankEnum: "";
         Block: {
             readonly id: number;
             type: components["schemas"]["BlockTypeEnum"];
@@ -710,9 +766,11 @@ export interface components {
          *     * `education` - Образование
          *     * `languages` - Языки
          *     * `github` - GitHub
+         *     * `services` - Услуги и цены
+         *     * `location` - Адрес и часы
          * @enum {string}
          */
-        BlockTypeEnum: "profile" | "links" | "text" | "projects" | "skills" | "contact" | "experience" | "education" | "languages" | "github";
+        BlockTypeEnum: "profile" | "links" | "text" | "projects" | "skills" | "contact" | "experience" | "education" | "languages" | "github" | "services" | "location";
         Connect: {
             login: string;
         };
@@ -759,6 +817,10 @@ export interface components {
         };
         GitHubStatus: {
             account: components["schemas"]["GitHubAccount"] | null;
+        };
+        Hour: {
+            to: string;
+            from: string;
         };
         /**
          * @description * `github` - Github
@@ -869,6 +931,17 @@ export interface components {
             readonly avatar?: string | null;
             theme?: components["schemas"]["ThemeEnum"];
             is_published?: boolean;
+            status?: string;
+            phone?: string;
+            whatsapp?: string;
+            telegram?: string;
+            booking_url?: string;
+            primary_action?: components["schemas"]["PrimaryActionEnum"] | components["schemas"]["BlankEnum"];
+            work_formats?: components["schemas"]["WorkFormatsEnum"][];
+            address?: string;
+            address_note?: string;
+            visit_area?: string;
+            hours?: components["schemas"]["Hour"][];
         };
         PatchedProject: {
             readonly id?: number;
@@ -882,6 +955,16 @@ export interface components {
             is_featured?: boolean;
             readonly order?: number;
         };
+        PatchedService: {
+            readonly id?: number;
+            title?: string;
+            price?: number | null;
+            price_type?: components["schemas"]["PriceTypeEnum"];
+            duration?: number | null;
+            description?: string;
+            category?: string;
+            readonly order?: number;
+        };
         PatchedSkill: {
             readonly id?: number;
             name?: string;
@@ -893,6 +976,22 @@ export interface components {
             level?: components["schemas"]["LevelEnum"];
             readonly order?: number;
         };
+        /**
+         * @description * `fixed` - Фиксированная
+         *     * `from` - От
+         *     * `negotiable` - По договорённости
+         * @enum {string}
+         */
+        PriceTypeEnum: "fixed" | "from" | "negotiable";
+        /**
+         * @description * `whatsapp` - WhatsApp
+         *     * `telegram` - Telegram
+         *     * `phone` - Звонок
+         *     * `booking` - Онлайн-запись
+         *     * `email` - Email
+         * @enum {string}
+         */
+        PrimaryActionEnum: "whatsapp" | "telegram" | "phone" | "booking" | "email";
         Profile: {
             readonly username: string;
             display_name?: string;
@@ -905,6 +1004,17 @@ export interface components {
             readonly avatar: string | null;
             theme?: components["schemas"]["ThemeEnum"];
             is_published?: boolean;
+            status?: string;
+            phone?: string;
+            whatsapp?: string;
+            telegram?: string;
+            booking_url?: string;
+            primary_action?: components["schemas"]["PrimaryActionEnum"] | components["schemas"]["BlankEnum"];
+            work_formats?: components["schemas"]["WorkFormatsEnum"][];
+            address?: string;
+            address_note?: string;
+            visit_area?: string;
+            hours?: components["schemas"]["Hour"][];
         };
         Project: {
             readonly id: number;
@@ -950,6 +1060,17 @@ export interface components {
             /** Format: uri */
             readonly avatar: string | null;
             theme?: components["schemas"]["ThemeEnum"];
+            status?: string;
+            phone?: string;
+            whatsapp?: string;
+            telegram?: string;
+            booking_url?: string;
+            primary_action?: components["schemas"]["PrimaryActionEnum"] | components["schemas"]["BlankEnum"];
+            work_formats?: components["schemas"]["WorkFormatsEnum"][];
+            address?: string;
+            address_note?: string;
+            visit_area?: string;
+            hours?: components["schemas"]["Hour"][];
             readonly blocks: components["schemas"]["PublicBlock"][];
             readonly links: components["schemas"]["PublicLink"][];
             readonly projects: components["schemas"]["Project"][];
@@ -957,6 +1078,7 @@ export interface components {
             readonly experience: components["schemas"]["Experience"][];
             readonly education: components["schemas"]["Education"][];
             readonly languages: components["schemas"]["SpokenLanguage"][];
+            readonly services: components["schemas"]["Service"][];
             readonly github: components["schemas"]["PublicGitHub"] | null;
         };
         Reorder: {
@@ -988,6 +1110,7 @@ export interface components {
         };
         /**
          * @description * `profile` - profile
+         *     * `about` - about
          *     * `experience` - experience
          *     * `education` - education
          *     * `languages` - languages
@@ -996,7 +1119,17 @@ export interface components {
          *     * `links` - links
          * @enum {string}
          */
-        SectionsEnum: "profile" | "experience" | "education" | "languages" | "skills" | "projects" | "links";
+        SectionsEnum: "profile" | "about" | "experience" | "education" | "languages" | "skills" | "projects" | "links";
+        Service: {
+            readonly id: number;
+            title: string;
+            price?: number | null;
+            price_type?: components["schemas"]["PriceTypeEnum"];
+            duration?: number | null;
+            description?: string;
+            category?: string;
+            readonly order: number;
+        };
         SitemapEntry: {
             username: string;
             /** Format: date-time */
@@ -1053,6 +1186,13 @@ export interface components {
             available: boolean;
             reason: string;
         };
+        /**
+         * @description * `office` - В кабинете / салоне
+         *     * `visit` - Выезд к клиенту
+         *     * `online` - Онлайн
+         * @enum {string}
+         */
+        WorkFormatsEnum: "office" | "visit" | "online";
     };
     responses: never;
     parameters: never;
@@ -2181,6 +2321,123 @@ export interface operations {
         };
     };
     me_projects_reorder_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reorder"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reorder"];
+                "multipart/form-data": components["schemas"]["Reorder"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    me_services_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"][];
+                };
+            };
+        };
+    };
+    me_services_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Service"];
+                "application/x-www-form-urlencoded": components["schemas"]["Service"];
+                "multipart/form-data": components["schemas"]["Service"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"];
+                };
+            };
+        };
+    };
+    me_services_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this service. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    me_services_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this service. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedService"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedService"];
+                "multipart/form-data": components["schemas"]["PatchedService"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"];
+                };
+            };
+        };
+    };
+    me_services_reorder_create: {
         parameters: {
             query?: never;
             header?: never;

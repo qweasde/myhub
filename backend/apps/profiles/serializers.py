@@ -1,3 +1,4 @@
+import re
 from urllib.parse import urlparse
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -7,7 +8,17 @@ from rest_framework import serializers
 
 from apps.github.serializers import LanguageSerializer
 
-from .models import Block, Education, Experience, Link, Profile, Project, Skill, SpokenLanguage
+from .models import (
+    Block,
+    Education,
+    Experience,
+    Link,
+    Profile,
+    Project,
+    Service,
+    Skill,
+    SpokenLanguage,
+)
 
 
 @extend_schema_field({"type": "string", "format": "uri", "nullable": True, "readOnly": True})
@@ -25,9 +36,49 @@ class FileUrlField(serializers.Field):
         return value.url if value else None
 
 
+TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def normalize_phone(value: str) -> str:
+    """'8 (999) 123-45-67' -> '+79991234567'. Russian numbers starting with 8 get +7."""
+    if not value:
+        return ""
+    digits = re.sub(r"\D", "", value)
+    if len(digits) == 11 and digits.startswith("8"):
+        digits = "7" + digits[1:]
+    elif len(digits) == 10:
+        digits = "7" + digits
+    if not 10 <= len(digits) <= 15:
+        raise serializers.ValidationError("Введите номер полностью, например +7 999 123-45-67.")
+    return f"+{digits}"
+
+
+class HourSerializer(serializers.Serializer):
+    # "from" is a keyword in Python, so the field is declared below
+    to = serializers.RegexField(TIME)
+
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["from"] = serializers.RegexField(TIME)
+        return fields
+
+    def validate(self, attrs):
+        if attrs["from"] >= attrs["to"]:
+            raise serializers.ValidationError("Время окончания раньше начала.")
+        return attrs
+
+
 class ProfileSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source="user.username", read_only=True)
     avatar = FileUrlField()
+    work_formats = serializers.ListField(
+        child=serializers.ChoiceField(choices=Profile.WorkFormat.choices),
+        required=False,
+        max_length=3,
+    )
+    hours = serializers.ListField(
+        child=HourSerializer(allow_null=True), required=False, allow_empty=True
+    )
 
     class Meta:
         model = Profile
@@ -42,7 +93,55 @@ class ProfileSerializer(serializers.ModelSerializer):
             "avatar",
             "theme",
             "is_published",
+            "status",
+            "phone",
+            "whatsapp",
+            "telegram",
+            "booking_url",
+            "primary_action",
+            "work_formats",
+            "address",
+            "address_note",
+            "visit_area",
+            "hours",
         ]
+
+    def validate_phone(self, value):
+        return normalize_phone(value)
+
+    def validate_whatsapp(self, value):
+        return normalize_phone(value)
+
+    def validate_telegram(self, value):
+        value = re.sub(r"^(https?://)?(t\.me/|telegram\.me/)|^@", "", value.strip(), flags=re.I)
+        if value and not re.fullmatch(r"[A-Za-z0-9_]{4,32}", value):
+            raise serializers.ValidationError("Укажите username, например @ivanova_cosmo.")
+        return value
+
+    def validate_work_formats(self, value):
+        return list(dict.fromkeys(value))  # drop duplicates, keep order
+
+    def validate_hours(self, value):
+        if value and len(value) != 7:
+            raise serializers.ValidationError("Нужно 7 дней, с понедельника по воскресенье.")
+        return value
+
+    def validate(self, attrs):
+        # The main button must point to a channel that is filled in
+        action = attrs.get("primary_action", getattr(self.instance, "primary_action", ""))
+        if action:
+            source = {
+                Profile.Action.WHATSAPP: "whatsapp",
+                Profile.Action.TELEGRAM: "telegram",
+                Profile.Action.PHONE: "phone",
+                Profile.Action.BOOKING: "booking_url",
+                Profile.Action.EMAIL: "contact_email",
+            }[action]
+            if not attrs.get(source, getattr(self.instance, source, "")):
+                raise serializers.ValidationError(
+                    {"primary_action": "Сначала заполните этот способ связи."}
+                )
+        return attrs
 
 
 # Order matters: first match wins
@@ -145,6 +244,35 @@ class SkillSerializer(serializers.ModelSerializer):
         if duplicates.exists():
             raise serializers.ValidationError("Такой навык уже добавлен.")
         return value
+
+
+class ServiceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Service
+        fields = [
+            "id",
+            "title",
+            "price",
+            "price_type",
+            "duration",
+            "description",
+            "category",
+            "order",
+        ]
+        read_only_fields = ["order"]
+        extra_kwargs = {
+            "price": {"max_value": 100_000_000},
+            "duration": {"min_value": 5, "max_value": 24 * 60},
+        }
+
+    def validate(self, attrs):
+        price_type = attrs.get("price_type", getattr(self.instance, "price_type", "fixed"))
+        price = attrs.get("price", getattr(self.instance, "price", None))
+        if price_type != Service.PriceType.NEGOTIABLE and price is None:
+            raise serializers.ValidationError({"price": "Укажите цену или «по договорённости»."})
+        if price_type == Service.PriceType.NEGOTIABLE:
+            attrs["price"] = None
+        return attrs
 
 
 class ExperienceSerializer(serializers.ModelSerializer):
@@ -272,6 +400,8 @@ BLOCK_CONFIGS = {
     Block.Type.EDUCATION: ResumeBlockConfig,
     Block.Type.LANGUAGES: ResumeBlockConfig,
     Block.Type.GITHUB: TitledConfig,
+    Block.Type.SERVICES: TitledConfig,
+    Block.Type.LOCATION: TitledConfig,
 }
 
 
@@ -335,6 +465,7 @@ class PublicProfileSerializer(ProfileSerializer):
     experience = ExperienceSerializer(many=True, read_only=True)
     education = EducationSerializer(many=True, read_only=True)
     languages = SpokenLanguageSerializer(many=True, read_only=True)
+    services = ServiceSerializer(many=True, read_only=True)
     github = serializers.SerializerMethodField()
 
     class Meta(ProfileSerializer.Meta):
@@ -346,6 +477,7 @@ class PublicProfileSerializer(ProfileSerializer):
             "experience",
             "education",
             "languages",
+            "services",
             "github",
         ]
 

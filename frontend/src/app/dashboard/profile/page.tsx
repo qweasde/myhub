@@ -21,7 +21,6 @@ const schema = z.object({
   bio: z.string().max(1000, "Максимум 1000 символов"),
   location: z.string().max(80, "Максимум 80 символов"),
   website: optionalUrlField,
-  contact_email: z.union([z.literal(""), z.email("Введите корректный email")]),
   is_published: z.boolean(),
 });
 type Values = z.input<typeof schema>;
@@ -34,7 +33,6 @@ const toValues = (p: Profile): Values => ({
   bio: p.bio ?? "",
   location: p.location ?? "",
   website: p.website ?? "",
-  contact_email: p.contact_email ?? "",
   is_published: p.is_published ?? true,
 });
 
@@ -126,7 +124,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
           control={form.control}
           name="profession"
           label="Профессия"
-          placeholder="Python / Django backend developer"
+          placeholder="Стоматолог-терапевт"
         />
         <TextField
           control={form.control}
@@ -142,13 +140,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
           label="Сайт"
           type="url"
           placeholder="https://example.com"
-        />
-        <TextField
-          control={form.control}
-          name="contact_email"
-          label="Email для связи"
-          type="email"
-          description="Показывается в блоке «Контакты» на публичной странице. Можно не указывать."
         />
         <FieldSeparator />
         <SwitchField

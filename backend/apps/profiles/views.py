@@ -19,6 +19,7 @@ from .models import (
     Link,
     Profile,
     Project,
+    Service,
     Skill,
     SpokenLanguage,
     create_default_blocks,
@@ -34,6 +35,7 @@ from .serializers import (
     ProjectSerializer,
     PublicProfileSerializer,
     ReorderSerializer,
+    ServiceSerializer,
     SitemapEntrySerializer,
     SkillSerializer,
     SpokenLanguageSerializer,
@@ -198,6 +200,12 @@ class MyProjectsViewSet(OwnedOrderedViewSet):
         return Response(ProjectSerializer(project).data)
 
 
+class MyServicesViewSet(OwnedOrderedViewSet):
+    model = Service
+    serializer_class = ServiceSerializer
+    limit = 100
+
+
 class MySkillsViewSet(OwnedOrderedViewSet):
     model = Skill
     serializer_class = SkillSerializer
@@ -251,7 +259,14 @@ class PublicProfileView(generics.RetrieveAPIView):
 
     def get_object(self):
         queryset = Profile.objects.select_related("user", "github").prefetch_related(
-            "blocks", "links", "projects", "skills", "experience", "education", "languages"
+            "blocks",
+            "links",
+            "projects",
+            "skills",
+            "experience",
+            "education",
+            "languages",
+            "services",
         )
         return get_object_or_404(
             queryset,

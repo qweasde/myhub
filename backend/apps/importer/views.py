@@ -1,10 +1,12 @@
+import logging
+
 from django.conf import settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
-from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -14,10 +16,17 @@ from rest_framework.views import APIView
 from apps.profiles.views import get_own_profile
 
 from .applier import SECTIONS, apply_draft
+from .hh import parse_hh_resume
 from .models import ResumeImport
 from .tasks import process_resume
 
+logger = logging.getLogger(__name__)
+
 MAX_PDF_SIZE = 10 * 1024 * 1024
+NOT_HH = (
+    "Пока распознаются только резюме с hh.ru: откройте своё резюме на hh.ru, "
+    "нажмите «Скачать» и выберите PDF."
+)
 
 
 class ResumeImportSerializer(serializers.ModelSerializer):
@@ -46,17 +55,13 @@ class ApplySerializer(serializers.Serializer):
 
 class ApplyResultSerializer(serializers.Serializer):
     profile = serializers.IntegerField()
+    about = serializers.IntegerField()
     experience = serializers.IntegerField()
     education = serializers.IntegerField()
     languages = serializers.IntegerField()
     skills = serializers.IntegerField()
     projects = serializers.IntegerField()
     links = serializers.IntegerField()
-
-
-class NotConfigured(APIException):
-    status_code = 503
-    default_detail = "Импорт резюме не настроен на сервере."
 
 
 class ResumeUploadThrottle(UserRateThrottle):
@@ -70,14 +75,28 @@ class MyResumeImportView(APIView):
 
     @extend_schema(request=UploadSerializer, responses={202: ResumeImportSerializer})
     def post(self, request):
-        if not settings.ANTHROPIC_API_KEY:
-            raise NotConfigured()
         upload = UploadSerializer(data=request.data)
         upload.is_valid(raise_exception=True)
         file = upload.validated_data["file"]
-        job = ResumeImport.objects.create(
-            profile=get_own_profile(request), filename=file.name[:255], source=file.read()
-        )
+        pdf = file.read()
+        profile, filename = get_own_profile(request), file.name[:255]
+
+        # hh.ru exports have a fixed layout: parsed right here, for free
+        try:
+            draft = parse_hh_resume(pdf)
+        except Exception:  # a broken or unusual PDF must not block the AI fallback
+            logger.exception("hh.ru parser failed on %s", filename)
+            draft = None
+        if draft is not None:
+            job = ResumeImport.objects.create(
+                profile=profile, filename=filename, status=ResumeImport.Status.DONE, draft=draft
+            )
+            return Response(ResumeImportSerializer(job).data, status=status.HTTP_202_ACCEPTED)
+
+        # Any other resume needs the AI parser, if it is configured
+        if not settings.ANTHROPIC_API_KEY:
+            raise ValidationError({"file": [NOT_HH]})
+        job = ResumeImport.objects.create(profile=profile, filename=filename, source=pdf)
         transaction.on_commit(lambda: process_resume.delay(job.pk))
         return Response(ResumeImportSerializer(job).data, status=status.HTTP_202_ACCEPTED)
 

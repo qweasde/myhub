@@ -15,6 +15,7 @@ import {
   type Link,
   type Profile,
   type Project,
+  type Service,
   type Skill,
   type SpokenLanguage,
   type TemplateName,
@@ -73,6 +74,7 @@ type Collections = {
   experience: Experience;
   education: Education;
   languages: SpokenLanguage;
+  services: Service;
 };
 export type CollectionName = keyof Collections;
 

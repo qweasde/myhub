@@ -27,6 +27,9 @@ def test_text_block_is_repeatable_others_are_not(api):
 
 
 def test_config_is_validated_and_unknown_keys_dropped(api):
+    # The default page already has a contact block; remove it to add one with a custom config
+    contact = next(b for b in blocks(api) if b["type"] == "contact")
+    api.delete(f"/api/v1/me/blocks/{contact['id']}")
     bad = api.post(
         "/api/v1/me/blocks", {"type": "contact", "config": {"title": "x" * 61}}, format="json"
     )
@@ -67,8 +70,8 @@ def test_profile_block_cannot_be_deleted(api):
     header = next(b for b in blocks(api) if b["type"] == "profile")
     assert api.delete(f"/api/v1/me/blocks/{header['id']}").status_code == 400
 
-    skills = next(b for b in blocks(api) if b["type"] == "skills")
-    assert api.delete(f"/api/v1/me/blocks/{skills['id']}").status_code == 204
+    services = next(b for b in blocks(api) if b["type"] == "services")
+    assert api.delete(f"/api/v1/me/blocks/{services['id']}").status_code == 204
 
 
 def test_public_profile_returns_visible_blocks_in_order(anon, api):

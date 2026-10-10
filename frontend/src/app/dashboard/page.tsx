@@ -24,6 +24,7 @@ import type { Profile } from "@/lib/api";
 import { profileDescription, profileTitle, publicUrl } from "@/lib/profile-text";
 import { useCollection, useProfile } from "@/lib/queries";
 import { useMe } from "@/lib/session";
+import { contactButtons } from "@/lib/contacts";
 import { cn } from "@/lib/utils";
 
 const number = new Intl.NumberFormat("ru-RU");
@@ -48,7 +49,7 @@ export default function OverviewPage() {
           </div>
           {week ? <WeekStats data={week} /> : <Skeleton className="h-28" />}
         </section>
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 @3xl:grid-cols-2">
           {profile ? <LinkPreviewCard profile={profile} /> : <Skeleton className="h-72" />}
           <div className="flex flex-col gap-6">
             <Recommendations />
@@ -100,7 +101,7 @@ function ShareCard({ profile }: { profile: Profile }) {
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border p-5 sm:flex-row sm:items-center sm:justify-between">
+    <section className="flex flex-col gap-4 rounded-xl border p-5 @xl:flex-row @xl:items-center @xl:justify-between">
       <div className="min-w-0">
         <p className="text-sm text-muted-foreground">
           {profile.is_published ? "Ваша страница" : "Страница скрыта — включите публикацию в профиле"}
@@ -128,7 +129,7 @@ function WeekStats({ data }: { data: Analytics }) {
   ] as const;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-3 @xl:grid-cols-3">
       {tiles.map(({ key, label }) => {
         const delta = change(data.totals[key], data.previous[key]);
         return (
@@ -210,32 +211,29 @@ function Recommendations() {
   const projects = useCollection("projects").list.data;
   const skills = useCollection("skills").list.data;
   const blocks = useCollection("blocks").list.data;
-  if (!me || !profile || !links || !projects || !skills || !blocks) return <Skeleton className="h-40" />;
+  const services = useCollection("services").list.data;
+  if (!me || !profile || !links || !projects || !skills || !blocks || !services) return <Skeleton className="h-40" />;
 
   const visible = (type: string) => blocks.some((b) => b.type === type && (b.is_visible ?? true));
   const checks = [
     { ok: !!(profile.display_name && profile.profession), tip: "Укажите имя и профессию", href: "/dashboard/profile" },
     { ok: !!profile.avatar, tip: "Загрузите фото — с ним профилю доверяют больше", href: "/dashboard/profile" },
     { ok: !!profile.bio && profile.bio.length >= 60, tip: "Расскажите о себе хотя бы в паре предложений", href: "/dashboard/profile" },
-    { ok: links.length > 0, tip: "Добавьте ссылки: GitHub, Telegram, LinkedIn", href: "/dashboard/links" },
-    { ok: projects.length > 0, tip: "Добавьте хотя бы один проект", href: "/dashboard/projects" },
+    // Each check applies only when the matching block is on the page
+    { ok: !visible("services") || services.length > 0, tip: "Добавьте услуги и цены", href: "/dashboard/services" },
     {
-      ok: projects.length === 0 || projects.every((p) => p.description),
-      tip: `Добавьте описание проектам (${projects.filter((p) => !p.description).length})`,
-      href: "/dashboard/projects",
+      ok: contactButtons(profile).length > 0,
+      tip: "Укажите телефон, WhatsApp или Telegram, чтобы клиенты могли с вами связаться",
+      href: "/dashboard/contacts",
     },
     {
-      ok: projects.length === 0 || projects.some((p) => p.image),
-      tip: "Загрузите обложки проектов — карточки станут заметнее",
-      href: "/dashboard/projects",
+      ok: !visible("location") || !!(profile.address || profile.visit_area || profile.work_formats?.length),
+      tip: "Укажите, где вы принимаете: адрес, выезд или онлайн",
+      href: "/dashboard/contacts",
     },
-    { ok: skills.length >= 3, tip: "Добавьте ещё навыков — хотя бы 3", href: "/dashboard/skills" },
-    {
-      ok: !!profile.contact_email && visible("contact"),
-      tip: "Добавьте блок «Контакты» и email для связи, чтобы вам могли написать",
-      href: profile.contact_email ? "/dashboard/builder" : "/dashboard/profile",
-    },
-    { ok: me.email_verified, tip: "Подтвердите email — ссылка в письме после регистрации", href: "/dashboard" },
+    { ok: !visible("links") || links.length > 0, tip: "Добавьте ссылки на соцсети", href: "/dashboard/links" },
+    { ok: !visible("projects") || projects.length > 0, tip: "Добавьте хотя бы один проект", href: "/dashboard/projects" },
+    { ok: !visible("skills") || skills.length >= 3, tip: "Добавьте хотя бы 3 навыка", href: "/dashboard/skills" },
   ];
   const done = checks.filter((c) => c.ok).length;
   const todo = checks.filter((c) => !c.ok);
