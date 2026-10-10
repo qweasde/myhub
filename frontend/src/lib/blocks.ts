@@ -13,6 +13,7 @@ export type BlockConfigs = {
   experience: { title: string };
   education: { title: string };
   languages: { title: string };
+  github: { title: string };
 };
 
 export type AnyBlock = { [T in BlockType]: { id: number; type: T; config: BlockConfigs[T] } }[BlockType];
@@ -116,6 +117,13 @@ export const BLOCKS: Record<BlockType, BlockMeta> = {
   experience: resumeBlock("Опыт работы", "Места работы и должности"),
   education: resumeBlock("Образование", "Вузы и курсы"),
   languages: resumeBlock("Языки", "Языки и уровень владения"),
+  github: {
+    label: "GitHub",
+    description: "Репозитории, звёзды и языки из GitHub",
+    defaultTitle: "GitHub",
+    dataHref: "/dashboard/import",
+    fields: [titleField("GitHub")],
+  },
 };
 
 export const BLOCK_TYPES = Object.keys(BLOCKS) as BlockType[];

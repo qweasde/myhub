@@ -14,3 +14,9 @@ class MeSerializer(serializers.ModelSerializer):
 
     def get_email_verified(self, user) -> bool:
         return EmailAddress.objects.filter(user=user, email=user.email, verified=True).exists()
+
+
+class UsernameCheckSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    available = serializers.BooleanField()
+    reason = serializers.CharField(allow_blank=True)

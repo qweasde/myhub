@@ -16,6 +16,13 @@ export type SpokenLanguage = Schemas["SpokenLanguage"];
 export type LanguageLevel = Schemas["LevelEnum"];
 export type PublicProfile = Schemas["PublicProfile"];
 export type Block = Omit<Schemas["Block"], "config"> & { config: Record<string, unknown> };
+export type GitHubAccount = Schemas["GitHubAccount"];
+export type GitHubRepo = Schemas["Repo"];
+export type PublicGitHub = Schemas["PublicGitHub"];
+export type ResumeImport = Schemas["ResumeImport"];
+export type ApplyResult = Schemas["ApplyResult"];
+export type UsernameCheck = Schemas["UsernameCheck"];
+export type TemplateName = Schemas["TemplateEnum"];
 
 export class ApiError extends Error {
   constructor(

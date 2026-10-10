@@ -5,6 +5,8 @@ import {
   ExternalLinkIcon,
   FileTextIcon,
   FolderKanbanIcon,
+  FileInputIcon,
+  HouseIcon,
   LayoutDashboardIcon,
   LayoutTemplateIcon,
   LinkIcon,
@@ -30,6 +32,7 @@ const NAV = [
   { href: "/dashboard/projects", label: "Проекты", icon: FolderKanbanIcon },
   { href: "/dashboard/skills", label: "Навыки", icon: SparklesIcon },
   { href: "/dashboard/resume", label: "Резюме", icon: FileTextIcon },
+  { href: "/dashboard/import", label: "Импорт", icon: FileInputIcon },
   { href: "/dashboard/analytics", label: "Аналитика", icon: ChartLineIcon },
 ];
 
@@ -41,6 +44,7 @@ const PREVIEW_PAGES = new Set([
   "/dashboard/projects",
   "/dashboard/skills",
   "/dashboard/resume",
+  "/dashboard/import",
 ]);
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -81,6 +85,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </Link>
           {me ? (
             <div className="flex items-center gap-3 text-sm">
+              <Link
+                href="/"
+                className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
+              >
+                <HouseIcon className="size-3.5" aria-hidden />
+                <span className="max-sm:sr-only">На сайт</span>
+              </Link>
               <Link
                 href={`/@${me.username}`}
                 target="_blank"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   api,
@@ -9,16 +10,22 @@ import {
   type Block,
   type Education,
   type Experience,
+  type GitHubAccount,
+  type GitHubRepo,
   type Link,
   type Profile,
   type Project,
   type Skill,
   type SpokenLanguage,
+  type TemplateName,
+  type UsernameCheck,
 } from "@/lib/api";
 
 export const keys = {
   profile: ["me", "profile"] as const,
   collection: (name: CollectionName) => ["me", name] as const,
+  github: ["me", "github"] as const,
+  githubRepos: ["me", "github", "repos"] as const,
 };
 
 function toastError(error: Error) {
@@ -114,4 +121,89 @@ export function useCollection<N extends CollectionName>(name: N) {
   });
 
   return { list, create, update, remove, reorder, replace };
+}
+
+// --- Starter templates ---------------------------------------------------
+
+export function useApplyTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (template: TemplateName) => api<Block[]>("/me/template", json("POST", { template })),
+    onSuccess: (blocks) => {
+      queryClient.setQueryData(keys.collection("blocks"), blocks);
+      // The template also switches the theme
+      return queryClient.invalidateQueries({ queryKey: keys.profile });
+    },
+  });
+}
+
+// --- GitHub --------------------------------------------------------------
+
+type GitHubStatus = { account: GitHubAccount | null };
+
+export function useGitHub() {
+  const queryClient = useQueryClient();
+  const status = useQuery({ queryKey: keys.github, queryFn: () => api<GitHubStatus>("/me/github") });
+  const onSuccess = (data: GitHubStatus) => {
+    queryClient.setQueryData(keys.github, data);
+    return queryClient.invalidateQueries({ queryKey: keys.githubRepos });
+  };
+
+  return {
+    status,
+    connect: useMutation({
+      mutationFn: (login: string) => api<GitHubStatus>("/me/github", json("PUT", { login })),
+      onSuccess,
+    }),
+    sync: useMutation({
+      mutationFn: () => api<GitHubStatus>("/me/github/sync", json("POST")),
+      onSuccess,
+      onError: toastError,
+    }),
+    disconnect: useMutation({
+      mutationFn: () => api<null>("/me/github", { method: "DELETE" }),
+      onSuccess: () => onSuccess({ account: null }),
+      onError: toastError,
+    }),
+  };
+}
+
+export function useGitHubRepos(enabled: boolean) {
+  const queryClient = useQueryClient();
+  const repos = useQuery({
+    queryKey: keys.githubRepos,
+    queryFn: () => api<GitHubRepo[]>("/me/github/repos"),
+    enabled,
+  });
+  const importRepos = useMutation({
+    mutationFn: (names: string[]) =>
+      api<{ created: number; skipped: number }>("/me/github/import", json("POST", { names })),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.githubRepos }),
+        queryClient.invalidateQueries({ queryKey: keys.collection("projects") }),
+      ]),
+  });
+  return { repos, importRepos };
+}
+
+// --- Username availability ------------------------------------------------
+
+/** Debounced check against /username-check; `undefined` while typing or for invalid input. */
+export function useUsernameCheck(username: string, delay = 400) {
+  const [debounced, setDebounced] = useState(username);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(username), delay);
+    return () => clearTimeout(timer);
+  }, [username, delay]);
+
+  const valid = /^[a-zA-Z0-9_]{3,32}$/.test(debounced);
+  const query = useQuery({
+    queryKey: ["username-check", debounced.toLowerCase()],
+    queryFn: () => api<UsernameCheck>(`/username-check?username=${encodeURIComponent(debounced)}`),
+    enabled: valid,
+    staleTime: 30_000,
+  });
+  const settled = debounced === username && valid;
+  return settled ? query.data : undefined;
 }

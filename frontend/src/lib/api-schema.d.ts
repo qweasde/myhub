@@ -211,6 +211,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me_github_retrieve"];
+        put: operations["me_github_update"];
+        post?: never;
+        delete: operations["me_github_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/github/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Turn selected repositories into projects. Already imported ones are skipped. */
+        post: operations["me_github_import_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/github/repos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me_github_repos_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/github/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["me_github_sync_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/import/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["me_import_resume_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/import/resume/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me_import_resume_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/import/resume/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me_import_resume_apply_retrieve"];
+        put?: never;
+        post: operations["me_import_resume_apply_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/languages": {
         parameters: {
             query?: never;
@@ -474,6 +587,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Apply a starter layout: theme + blocks. Profile data is left as is. */
+        post: operations["me_template_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{username}": {
         parameters: {
             query?: never;
@@ -482,6 +612,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["profiles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Published profiles for sitemap.xml. */
+        get: operations["sitemap_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -507,10 +654,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/username-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Is this username free? Same rules as sign-up (format, reserved names, taken). */
+        get: operations["username_check_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Apply: {
+            sections: components["schemas"]["SectionsEnum"][];
+            /** @default false */
+            overwrite_profile: boolean;
+        };
+        ApplyResult: {
+            profile: number;
+            experience: number;
+            education: number;
+            languages: number;
+            skills: number;
+            projects: number;
+            links: number;
+        };
+        ApplyTemplate: {
+            template: components["schemas"]["TemplateEnum"];
+        };
         Block: {
             readonly id: number;
             type: components["schemas"]["BlockTypeEnum"];
@@ -528,9 +709,13 @@ export interface components {
          *     * `experience` - Опыт работы
          *     * `education` - Образование
          *     * `languages` - Языки
+         *     * `github` - GitHub
          * @enum {string}
          */
-        BlockTypeEnum: "profile" | "links" | "text" | "projects" | "skills" | "contact" | "experience" | "education" | "languages";
+        BlockTypeEnum: "profile" | "links" | "text" | "projects" | "skills" | "contact" | "experience" | "education" | "languages" | "github";
+        Connect: {
+            login: string;
+        };
         Education: {
             readonly id: number;
             institution: string;
@@ -559,6 +744,22 @@ export interface components {
             description?: string;
             readonly order: number;
         };
+        GitHubAccount: {
+            readonly login: string;
+            readonly name: string;
+            /** Format: uri */
+            readonly html_url: string;
+            readonly public_repos: number;
+            readonly followers: number;
+            readonly total_stars: number;
+            readonly languages: components["schemas"]["Language"][];
+            /** Format: date-time */
+            readonly synced_at: string | null;
+            readonly sync_error: string;
+        };
+        GitHubStatus: {
+            account: components["schemas"]["GitHubAccount"] | null;
+        };
         /**
          * @description * `github` - Github
          *     * `linkedin` - Linkedin
@@ -576,6 +777,17 @@ export interface components {
         ImageUpload: {
             /** Format: uri */
             image: string;
+        };
+        Import: {
+            names: string[];
+        };
+        ImportResult: {
+            created: number;
+            skipped: number;
+        };
+        Language: {
+            name: string;
+            repos: number;
         };
         /**
          * @description * `A1` - A1 — начальный
@@ -711,6 +923,15 @@ export interface components {
             type: components["schemas"]["BlockTypeEnum"];
             config?: unknown;
         };
+        PublicGitHub: {
+            login: string;
+            /** Format: uri */
+            html_url: string;
+            public_repos: number;
+            followers: number;
+            total_stars: number;
+            languages: components["schemas"]["Language"][];
+        };
         PublicLink: {
             readonly id: number;
             title: string;
@@ -736,9 +957,50 @@ export interface components {
             readonly experience: components["schemas"]["Experience"][];
             readonly education: components["schemas"]["Education"][];
             readonly languages: components["schemas"]["SpokenLanguage"][];
+            readonly github: components["schemas"]["PublicGitHub"] | null;
         };
         Reorder: {
             ids: number[];
+        };
+        Repo: {
+            name: string;
+            description: string;
+            /** Format: uri */
+            html_url: string;
+            homepage: string;
+            language: string;
+            topics: string[];
+            stars: number;
+            /** Format: date-time */
+            pushed_at: string | null;
+            imported: boolean;
+        };
+        ResumeImport: {
+            readonly id: number;
+            readonly status: components["schemas"]["StatusEnum"];
+            readonly filename: string;
+            readonly draft: unknown;
+            readonly error: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly applied_at: string | null;
+        };
+        /**
+         * @description * `profile` - profile
+         *     * `experience` - experience
+         *     * `education` - education
+         *     * `languages` - languages
+         *     * `skills` - skills
+         *     * `projects` - projects
+         *     * `links` - links
+         * @enum {string}
+         */
+        SectionsEnum: "profile" | "experience" | "education" | "languages" | "skills" | "projects" | "links";
+        SitemapEntry: {
+            username: string;
+            /** Format: date-time */
+            updated_at: string;
         };
         Skill: {
             readonly id: number;
@@ -751,6 +1013,22 @@ export interface components {
             level: components["schemas"]["LevelEnum"];
             readonly order: number;
         };
+        /**
+         * @description * `pending` - В очереди
+         *     * `done` - Готово
+         *     * `failed` - Ошибка
+         * @enum {string}
+         */
+        StatusEnum: "pending" | "done" | "failed";
+        /**
+         * @description * `developer` - developer
+         *     * `designer` - designer
+         *     * `creator` - creator
+         *     * `student` - student
+         *     * `minimal` - minimal
+         * @enum {string}
+         */
+        TemplateEnum: "developer" | "designer" | "creator" | "student" | "minimal";
         /**
          * @description * `minimal` - Минимализм
          *     * `dark` - Тёмная
@@ -765,6 +1043,15 @@ export interface components {
             type: components["schemas"]["EventTypeEnum"];
             link?: number;
             referrer?: string;
+        };
+        Upload: {
+            /** Format: uri */
+            file: string;
+        };
+        UsernameCheck: {
+            username: string;
+            available: boolean;
+            reason: string;
         };
     };
     responses: never;
@@ -1186,6 +1473,223 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    me_github_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubStatus"];
+                };
+            };
+        };
+    };
+    me_github_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Connect"];
+                "application/x-www-form-urlencoded": components["schemas"]["Connect"];
+                "multipart/form-data": components["schemas"]["Connect"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubStatus"];
+                };
+            };
+        };
+    };
+    me_github_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    me_github_import_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Import"];
+                "application/x-www-form-urlencoded": components["schemas"]["Import"];
+                "multipart/form-data": components["schemas"]["Import"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
+    me_github_repos_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Repo"][];
+                };
+            };
+        };
+    };
+    me_github_sync_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubStatus"];
+                };
+            };
+        };
+    };
+    me_import_resume_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Upload"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeImport"];
+                };
+            };
+        };
+    };
+    me_import_resume_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeImport"];
+                };
+            };
+        };
+    };
+    me_import_resume_apply_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeImport"];
+                };
+            };
+        };
+    };
+    me_import_resume_apply_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Apply"];
+                "application/x-www-form-urlencoded": components["schemas"]["Apply"];
+                "multipart/form-data": components["schemas"]["Apply"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplyResult"];
+                };
             };
         };
     };
@@ -1817,6 +2321,31 @@ export interface operations {
             };
         };
     };
+    me_template_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyTemplate"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApplyTemplate"];
+                "multipart/form-data": components["schemas"]["ApplyTemplate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Block"][];
+                };
+            };
+        };
+    };
     profiles_retrieve: {
         parameters: {
             query?: never;
@@ -1834,6 +2363,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicProfile"];
+                };
+            };
+        };
+    };
+    sitemap_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitemapEntry"][];
                 };
             };
         };
@@ -1859,6 +2407,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    username_check_retrieve: {
+        parameters: {
+            query: {
+                username: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsernameCheck"];
+                };
             };
         };
     };

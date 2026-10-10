@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
       // Same-origin proxy to Django, so session and CSRF cookies just work
       { source: "/api/:path*", destination: `${backendUrl}/api/:path*` },
       { source: "/_allauth/:path*", destination: `${backendUrl}/_allauth/:path*` },
+      // OAuth provider callbacks (Sign in with GitHub)
+      { source: "/accounts/:path*", destination: `${backendUrl}/accounts/:path*` },
       { source: "/media/:path*", destination: `${backendUrl}/media/:path*` },
     ];
   },

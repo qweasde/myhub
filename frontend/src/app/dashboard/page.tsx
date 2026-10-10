@@ -4,6 +4,8 @@ import {
   CheckIcon,
   CopyIcon,
   ExternalLinkIcon,
+  FileInputIcon,
+  LayoutTemplateIcon,
   LightbulbIcon,
   MinusIcon,
   TrendingDownIcon,
@@ -14,6 +16,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { QrDialog } from "@/components/qr-dialog";
+import { TemplatePicker } from "@/components/template-picker";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { change, useAnalytics, type Analytics } from "@/lib/analytics";
@@ -34,6 +37,7 @@ export default function OverviewPage() {
     <>
       <PageHeader title={`Привет, ${profile?.display_name || me?.username || ""}!`} />
       <div className="flex flex-col gap-6">
+        <QuickStart />
         {profile ? <ShareCard profile={profile} /> : <Skeleton className="h-24" />}
         <section>
           <div className="mb-3 flex items-baseline justify-between">
@@ -53,6 +57,34 @@ export default function OverviewPage() {
         </div>
       </div>
     </>
+  );
+}
+
+/** For a fresh account: pick a layout or fill the profile from a resume / GitHub. */
+function QuickStart() {
+  const { data: profile } = useProfile();
+  const links = useCollection("links").list.data;
+  const projects = useCollection("projects").list.data;
+  const [open, setOpen] = useState(false);
+  const fresh = profile && links && projects && !profile.display_name && !links.length && !projects.length;
+  if (!fresh) return null;
+
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border bg-muted/40 p-5">
+      <div>
+        <h2 className="font-medium">С чего начать</h2>
+        <p className="text-sm text-muted-foreground">Выберите готовую раскладку страницы или заполните профиль из резюме.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => setOpen(true)}>
+          <LayoutTemplateIcon /> Выбрать шаблон
+        </Button>
+        <Link href="/dashboard/import" className={buttonVariants({ variant: "outline" })}>
+          <FileInputIcon /> Импорт из PDF или GitHub
+        </Link>
+      </div>
+      <TemplatePicker open={open} onOpenChange={setOpen} />
+    </section>
   );
 }
 

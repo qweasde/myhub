@@ -10,6 +10,12 @@
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --font-heading: var(--font-sans);
+  --font-display: "Unbounded Variable", "Inter Variable", system-ui, sans-serif;
+  --color-ink: #0e1015;
+  --color-paper: #f4f2ed;
+  --color-signal: #ff5a2c;
+  --color-lime: #cdf24a;
+  --color-cobalt: #3d5afe;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -186,5 +192,174 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Dashboard live preview: a block picked in the builder flashes an outline */
+.preview-block {
+  border-radius: 0.75rem;
+  outline: 2px solid transparent;
+  outline-offset: 8px;
+  transition: outline-color 0.5s ease;
+}
+
+.preview-block[data-focused] {
+  outline-color: #3d5afe;
+  transition-duration: 0.15s;
+}
+
+/* ---------- Landing (src/app/page.tsx) ---------- */
+
+/* Liquid glass: blurred, saturated backdrop with a specular rim drawn by ::before.
+   The element needs a position (relative/fixed/absolute) for the rim. */
+@utility glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.44));
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 1px rgb(255 255 255 / 0.35),
+    0 1px 2px rgb(14 16 21 / 0.06),
+    0 18px 40px -18px rgb(14 16 21 / 0.28);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      140deg,
+      rgb(255 255 255 / 0.95),
+      rgb(255 255 255 / 0.15) 35%,
+      rgb(255 255 255 / 0) 60%,
+      rgb(255 255 255 / 0.7)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+
+@utility glass-dark {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.04));
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 24px 50px -24px rgb(0 0 0 / 0.6);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(140deg, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.05) 40%, rgb(255 255 255 / 0.2));
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+
+/* Film grain over the colored backgrounds, so gradients don't band and look less "rendered" */
+@utility grain {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  will-change: transform;
+  animation: blob-drift var(--blob-duration, 22s) ease-in-out infinite alternate;
+}
+
+@keyframes blob-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(var(--blob-x, 40px), var(--blob-y, -30px), 0) scale(1.08); }
+  100% { transform: translate3d(calc(var(--blob-x, 40px) * -0.6), calc(var(--blob-y, -30px) * -0.8), 0) scale(0.95); }
+}
+
+/* Entrance on load: .rise with an optional --delay */
+.rise {
+  animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 0s) both;
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 24px; }
+}
+
+@keyframes float {
+  50% { translate: 0 -10px; }
+}
+
+.float {
+  animation: float var(--float-duration, 7s) ease-in-out var(--delay, 0s) infinite;
+}
+
+/* Reveal on scroll where scroll-driven animations exist; elsewhere content is just visible */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+}
+
+/* Phone mockup page scrolls inside the frame on hover (see components/landing/phone.tsx) */
+.phone-page {
+  transition: translate 7s cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+/* FAQ: animate <details> open/close where ::details-content is supported (Chrome, Safari);
+   elsewhere it opens instantly. Closing is a bit faster than opening. */
+@supports selector(::details-content) {
+  .faq-item {
+    interpolate-size: allow-keywords;
+  }
+  .faq-item::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size 0.22s cubic-bezier(0.4, 0, 1, 1),
+      opacity 0.18s ease-in,
+      content-visibility 0.22s allow-discrete;
+  }
+  .faq-item[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+    transition:
+      block-size 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.3s ease-out 0.05s,
+      content-visibility 0.32s allow-discrete;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blob,
+  .rise,
+  .float,
+  .reveal {
+    animation: none;
+  }
+  .phone-page,
+  .faq-item::details-content {
+    transition: none;
   }
 }

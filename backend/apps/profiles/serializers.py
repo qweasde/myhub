@@ -5,6 +5,8 @@ from django.core.validators import URLValidator, validate_email
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.github.serializers import LanguageSerializer
+
 from .models import Block, Education, Experience, Link, Profile, Project, Skill, SpokenLanguage
 
 
@@ -205,6 +207,17 @@ class SpokenLanguageSerializer(serializers.ModelSerializer):
         read_only_fields = ["order"]
 
 
+class SitemapEntrySerializer(serializers.Serializer):
+    username = serializers.CharField(source="user__username")
+    updated_at = serializers.DateTimeField()
+
+
+class ApplyTemplateSerializer(serializers.Serializer):
+    template = serializers.ChoiceField(
+        choices=["developer", "designer", "creator", "student", "minimal"]
+    )
+
+
 class ImageUploadSerializer(serializers.Serializer):
     image = serializers.ImageField()
 
@@ -258,6 +271,7 @@ BLOCK_CONFIGS = {
     Block.Type.EXPERIENCE: ResumeBlockConfig,
     Block.Type.EDUCATION: ResumeBlockConfig,
     Block.Type.LANGUAGES: ResumeBlockConfig,
+    Block.Type.GITHUB: TitledConfig,
 }
 
 
@@ -304,6 +318,15 @@ class PublicLinkSerializer(serializers.ModelSerializer):
         fields = ["id", "title", "url", "icon"]
 
 
+class PublicGitHubSerializer(serializers.Serializer):
+    login = serializers.CharField()
+    html_url = serializers.URLField()
+    public_repos = serializers.IntegerField()
+    followers = serializers.IntegerField()
+    total_stars = serializers.IntegerField()
+    languages = LanguageSerializer(many=True)
+
+
 class PublicProfileSerializer(ProfileSerializer):
     blocks = serializers.SerializerMethodField()
     links = serializers.SerializerMethodField()
@@ -312,6 +335,7 @@ class PublicProfileSerializer(ProfileSerializer):
     experience = ExperienceSerializer(many=True, read_only=True)
     education = EducationSerializer(many=True, read_only=True)
     languages = SpokenLanguageSerializer(many=True, read_only=True)
+    github = serializers.SerializerMethodField()
 
     class Meta(ProfileSerializer.Meta):
         fields = [f for f in ProfileSerializer.Meta.fields if f != "is_published"] + [
@@ -322,7 +346,15 @@ class PublicProfileSerializer(ProfileSerializer):
             "experience",
             "education",
             "languages",
+            "github",
         ]
+
+    @extend_schema_field(PublicGitHubSerializer(allow_null=True))
+    def get_github(self, profile):
+        account = getattr(profile, "github", None)
+        if not account or not account.synced_at:
+            return None
+        return PublicGitHubSerializer(account).data
 
     @extend_schema_field(PublicBlockSerializer(many=True))
     def get_blocks(self, profile):

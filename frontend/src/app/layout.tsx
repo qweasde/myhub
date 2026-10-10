@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 // Self-hosted fonts (with Cyrillic): no Google Fonts download at dev/build time
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/unbounded";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 

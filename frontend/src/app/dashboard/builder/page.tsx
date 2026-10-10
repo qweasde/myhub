@@ -3,8 +3,10 @@
 import {
   BriefcaseBusinessIcon,
   FolderKanbanIcon,
+  GitBranchIcon,
   GraduationCapIcon,
   LanguagesIcon,
+  LayoutTemplateIcon,
   LinkIcon,
   MailIcon,
   PlusIcon,
@@ -15,10 +17,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import NextLink from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { PageHeader } from "@/components/page-header";
+import { TemplatePicker } from "@/components/template-picker";
 import { DragHandle, SortableList } from "@/components/sortable-list";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +40,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { Block } from "@/lib/api";
 import { type AnyBlock, BLOCK_TYPES, BLOCKS, type BlockType, blockTitle } from "@/lib/blocks";
+import { clearPreviewFocus, focusPreviewBlock, usePreviewFocus } from "@/lib/preview-focus";
 import { useCollection, useProfile, useUpdateProfile } from "@/lib/queries";
 import { THEME_NAMES, THEMES } from "@/lib/themes";
 import { cn } from "@/lib/utils";
@@ -51,17 +55,37 @@ const ICONS: Record<BlockType, LucideIcon> = {
   experience: BriefcaseBusinessIcon,
   education: GraduationCapIcon,
   languages: LanguagesIcon,
+  github: GitBranchIcon,
 };
+
+function TemplateButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <LayoutTemplateIcon /> Шаблоны
+      </Button>
+      <TemplatePicker open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
 
 export default function BuilderPage() {
   const blocks = useCollection("blocks");
+  // The focused block belongs to this page; don't carry it to the next visit
+  useEffect(() => clearPreviewFocus, []);
 
   return (
     <>
       <PageHeader
         title="Конструктор"
         description="Страница собирается из блоков. Перетаскивайте их, скрывайте и настраивайте — превью справа обновляется сразу."
-        action={<AddBlockDialog blocks={blocks.list.data ?? []} />}
+        action={
+          <div className="flex gap-2">
+            <TemplateButton />
+            <AddBlockDialog blocks={blocks.list.data ?? []} />
+          </div>
+        }
       />
       <div className="flex max-w-2xl flex-col gap-6">
         <ThemePicker />
@@ -120,21 +144,39 @@ function ThemePicker() {
 
 function BlockRow({ block }: { block: Block }) {
   const { update, remove } = useCollection("blocks");
+  const focus = usePreviewFocus();
+  const active = focus?.id === block.id;
   const meta = BLOCKS[block.type];
   const Icon = ICONS[block.type];
   const title = blockTitle(block as unknown as AnyBlock);
   const visible = block.is_visible ?? true;
 
   return (
-    <div className={cn("flex items-center gap-3 rounded-lg border bg-card px-3 py-3", !visible && "opacity-60")}>
+    <div
+      className={cn(
+        "flex items-center gap-3 rounded-lg border bg-card px-3 py-3 transition-colors",
+        active && "border-foreground/30 bg-muted/40",
+        !visible && "opacity-60",
+      )}
+    >
       <DragHandle />
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
-        <Icon className="size-4" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{title}</p>
-        <p className="truncate text-xs text-muted-foreground">{title === meta.label ? meta.description : meta.label}</p>
-      </div>
+      {/* Clicking the block shows it in the live preview */}
+      <button
+        type="button"
+        onClick={() => focusPreviewBlock(block.id)}
+        title="Показать в превью"
+        className="-my-1 flex min-w-0 flex-1 items-center gap-3 rounded-md py-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
+          <Icon className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{title}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {title === meta.label ? meta.description : meta.label}
+          </span>
+        </span>
+      </button>
       <Switch
         checked={visible}
         onCheckedChange={(is_visible) => update.mutate({ id: block.id, is_visible })}

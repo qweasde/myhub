@@ -3,7 +3,7 @@
 import { ExternalLinkIcon, MailIcon, MapPinIcon, StarIcon } from "lucide-react";
 import NextLink from "next/link";
 import { LinkIcon } from "@/components/link-icon";
-import type { Project, PublicProfile } from "@/lib/api";
+import type { Project, PublicGitHub, PublicProfile } from "@/lib/api";
 import { type AnyBlock, type BlockConfigs, blockTitle } from "@/lib/blocks";
 import { THEMES } from "@/lib/themes";
 import { educationPeriod, experiencePeriod, LEVEL_LABELS } from "@/lib/resume";
@@ -30,9 +30,16 @@ export function ProfileView({ profile, preview, className }: Props) {
       className={cn("bg-background text-foreground", theme.page, theme.font, className)}
     >
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-10 px-5 py-14">
-        {profile.blocks.map((block) => (
-          <BlockView key={block.id} block={block} profile={profile} preview={preview} theme={theme} />
-        ))}
+        {profile.blocks.map((block) =>
+          preview ? (
+            // Anchor for the builder: clicking a block there scrolls the preview here
+            <div key={block.id} data-preview-block={block.id} className="preview-block">
+              <BlockView block={block} profile={profile} preview={preview} theme={theme} />
+            </div>
+          ) : (
+            <BlockView key={block.id} block={block} profile={profile} preview={preview} theme={theme} />
+          ),
+        )}
         <footer className="pt-6 text-center text-xs text-muted-foreground">
           Сделано на{" "}
           <NextLink href="/" className="hover:underline">
@@ -143,6 +150,14 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
         </Section>
       ) : (
         <Placeholder show={preview}>Добавьте языки в разделе «Резюме»</Placeholder>
+      );
+    case "github":
+      return profile.github ? (
+        <Section title={blockTitle(block)} theme={theme}>
+          <GitHubBlock github={profile.github} theme={theme} />
+        </Section>
+      ) : (
+        <Placeholder show={preview}>Подключите GitHub в разделе «Импорт»</Placeholder>
       );
     case "contact":
       return profile.contact_email ? (
@@ -296,6 +311,61 @@ function ProjectsGrid({ projects, theme }: { projects: Project[]; theme: Theme }
           </div>
         </article>
       ))}
+    </div>
+  );
+}
+
+const count = new Intl.NumberFormat("ru-RU");
+
+function GitHubBlock({ github, theme }: { github: PublicGitHub; theme: Theme }) {
+  const stats = [
+    { label: "репозиториев", value: github.public_repos },
+    { label: "звёзд", value: github.total_stars },
+    { label: "подписчиков", value: github.followers },
+  ];
+  const total = github.languages.reduce((sum, lang) => sum + lang.repos, 0) || 1;
+  return (
+    <div className={cn("flex flex-col gap-4 p-5", theme.card)}>
+      <a
+        href={github.html_url}
+        target="_blank"
+        rel="noreferrer"
+        className="flex items-center gap-2 font-medium hover:underline"
+      >
+        <LinkIcon icon="github" className="size-4" />
+        {github.login}
+        <ExternalLinkIcon className="size-3.5 text-muted-foreground" />
+      </a>
+      <dl className="grid grid-cols-3 gap-3">
+        {stats.map((stat) => (
+          <div key={stat.label}>
+            <dt className="sr-only">{stat.label}</dt>
+            <dd className="text-xl font-semibold tabular-nums">{count.format(stat.value)}</dd>
+            <dd className="text-xs text-muted-foreground">{stat.label}</dd>
+          </div>
+        ))}
+      </dl>
+      {github.languages.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {/* Share of repositories per language */}
+          <div className="flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+            {github.languages.map((lang, i) => (
+              <span
+                key={lang.name}
+                className="h-full bg-profile-accent"
+                style={{ width: `${(lang.repos / total) * 100}%`, opacity: 1 - i * 0.14 }}
+              />
+            ))}
+          </div>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {github.languages.map((lang) => (
+              <li key={lang.name}>
+                {lang.name} <span className="text-muted-foreground tabular-nums">{lang.repos}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

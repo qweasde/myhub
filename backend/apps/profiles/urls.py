@@ -15,6 +15,8 @@ router.register("me/languages", views.MyLanguagesViewSet, basename="my-languages
 urlpatterns = [
     path("me/profile", views.MyProfileView.as_view(), name="my-profile"),
     path("me/profile/avatar", views.MyAvatarView.as_view(), name="my-avatar"),
+    path("me/template", views.MyTemplateView.as_view(), name="my-template"),
+    path("sitemap", views.SitemapView.as_view(), name="sitemap"),
     path("profiles/<str:username>", views.PublicProfileView.as_view(), name="public-profile"),
     *router.urls,
 ]

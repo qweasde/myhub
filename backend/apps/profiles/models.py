@@ -123,6 +123,7 @@ class Block(OrderedModel):
         EXPERIENCE = "experience", "Опыт работы"
         EDUCATION = "education", "Образование"
         LANGUAGES = "languages", "Языки"
+        GITHUB = "github", "GitHub"
 
     # Every type except TEXT may appear at most once per profile
     REPEATABLE = {Type.TEXT}

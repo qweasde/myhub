@@ -47,6 +47,14 @@ pip install -r requirements-dev.txt
 python manage.py migrate && python manage.py runserver
 ```
 
+## Интеграции (необязательные ключи в `backend/.env`)
+
+- `ANTHROPIC_API_KEY`: импорт резюме из PDF («Кабинет → Импорт»). Без ключа загрузка отвечает 503. Модель задаётся `RESUME_IMPORT_MODEL` (по умолчанию `claude-opus-5-5`).
+- `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`: «Войти через GitHub». OAuth-приложение создаётся на github.com/settings/developers, callback URL: `http://localhost:3000/accounts/github/login/callback` (в проде с вашим доменом). Подключение GitHub по логину в «Импорте» работает и без них.
+- `GITHUB_TOKEN`: необязательный токен для публичного GitHub API, поднимает лимит с 60 до 5000 запросов в час.
+
+После изменения `requirements.txt` пересоберите образ: `docker compose build backend && docker compose up -d`.
+
 ## Типы API для фронтенда
 
 Типы в `frontend/src/lib/api-schema.d.ts` генерируются из OpenAPI-схемы Django. После изменения API (бэкенд запущен):
@@ -75,6 +83,10 @@ cd frontend && npm run lint && NEXT_DIST_DIR=.next-check npm run build   # от�
 ## Roadmap 0.2
 
 1. [x] QR-код публичной страницы (в «Обзоре»)
-2. [ ] Вход и регистрация через GitHub (OAuth)
-3. [ ] Интеграция с GitHub: репозитории, языки, звёзды, блок «GitHub», синхронизация через Celery
+2. [x] Вход и регистрация через GitHub (OAuth; кнопка появляется, когда заданы ключи, см. ниже)
+3. [x] Интеграция с GitHub: репозитории, языки, звёзды, блок «GitHub», синхронизация через Celery
+5. [x] Лендинг на `/`: примеры профилей, вход и регистрация в модальном окне, проверка свободного username
+6. [x] Шаблоны стартовой страницы (тема + набор блоков) в «Обзоре» и «Конструкторе»
+7. [x] Импорт резюме из PDF через Claude API (`apps/importer`): черновик, проверка, добавление в профиль
+8. [x] SEO: `sitemap.xml` с опубликованными профилями, `robots.txt`, OG-картинка лендинга
 4. [x] Резюме: опыт, образование, языки; блоки на странице и скачивание PDF (`/u/<username>/resume.pdf`)

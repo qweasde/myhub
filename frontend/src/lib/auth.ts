@@ -5,9 +5,14 @@ const BASE = "/_allauth/browser/v1";
 
 export type AuthFieldError = { message: string; code: string; param?: string };
 
+export type AuthFlow = { id: string; is_pending?: boolean; provider?: { id: string; name: string } };
+
 type AuthResponse = {
   status: number;
-  data?: unknown;
+  data?: { flows?: AuthFlow[]; socialaccount?: { providers?: { id: string; name: string }[] } } & Record<
+    string,
+    unknown
+  >;
   meta?: { is_authenticated?: boolean };
   errors?: AuthFieldError[];
 };
@@ -62,4 +67,35 @@ export const auth = {
   resetPassword: (key: string, password: string) =>
     request("POST", "/auth/password/reset", { key, password }),
   verifyEmail: (key: string) => request("POST", "/auth/email/verify", { key }),
+  config: () => request("GET", "/config"),
+  session: () => request("GET", "/auth/session"),
+  /** Finish a social sign-up that allauth could not complete on its own (no email, taken email) */
+  providerSignup: (email: string, username: string) =>
+    request("POST", "/auth/provider/signup", { email, username }),
 };
+
+/**
+ * Start "Sign in with <provider>": a real form POST (a navigation, not fetch), so the browser
+ * follows the redirects to the provider and back to /auth/callback.
+ */
+export async function redirectToProvider(provider: string, process: "login" | "connect" = "login") {
+  const csrfToken = (await ensureCsrfToken()) ?? "";
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = `${BASE}/auth/provider/redirect`;
+  const fields = {
+    provider,
+    process,
+    callback_url: `${window.location.origin}/auth/callback`,
+    csrfmiddlewaretoken: csrfToken,
+  };
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    form.appendChild(input);
+  }
+  document.body.appendChild(form);
+  form.submit();
+}

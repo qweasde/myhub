@@ -24,6 +24,7 @@ from .models import (
     create_default_blocks,
 )
 from .serializers import (
+    ApplyTemplateSerializer,
     BlockSerializer,
     EducationSerializer,
     ExperienceSerializer,
@@ -33,9 +34,11 @@ from .serializers import (
     ProjectSerializer,
     PublicProfileSerializer,
     ReorderSerializer,
+    SitemapEntrySerializer,
     SkillSerializer,
     SpokenLanguageSerializer,
 )
+from .starter_templates import apply_template
 
 AVATAR_SIZE = 512
 PROJECT_IMAGE_SIZE = 1600
@@ -96,6 +99,20 @@ class MyAvatarView(APIView):
         profile = get_own_profile(request)
         delete_image(profile, "avatar")
         return Response(ProfileSerializer(profile).data)
+
+
+class MyTemplateView(APIView):
+    """Apply a starter layout: theme + blocks. Profile data is left as is."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=ApplyTemplateSerializer, responses=BlockSerializer(many=True))
+    def post(self, request):
+        payload = ApplyTemplateSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        profile = get_own_profile(request)
+        apply_template(profile, payload.validated_data["template"])
+        return Response(BlockSerializer(profile.blocks.all(), many=True).data)
 
 
 class OwnedOrderedViewSet(
@@ -215,12 +232,25 @@ class MyLanguagesViewSet(OwnedOrderedViewSet):
     limit = 15
 
 
+class SitemapView(APIView):
+    """Published profiles for sitemap.xml."""
+
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses=SitemapEntrySerializer(many=True))
+    def get(self, request):
+        rows = Profile.objects.filter(is_published=True, user__is_active=True).values(
+            "user__username", "updated_at"
+        )
+        return Response(SitemapEntrySerializer(rows[:50000], many=True).data)
+
+
 class PublicProfileView(generics.RetrieveAPIView):
     serializer_class = PublicProfileSerializer
     permission_classes = [AllowAny]
 
     def get_object(self):
-        queryset = Profile.objects.select_related("user").prefetch_related(
+        queryset = Profile.objects.select_related("user", "github").prefetch_related(
             "blocks", "links", "projects", "skills", "experience", "education", "languages"
         )
         return get_object_or_404(

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { applyAuthErrors } from "@/components/auth/form-errors";
+import { GitHubButton } from "@/components/auth/github-button";
 import { TextField } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,7 +25,13 @@ function safeNext(next: string | null) {
   return next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 }
 
-export function LoginForm() {
+type Props = {
+  className?: string;
+  /** In the landing dialog: switch to sign-up in place instead of going to /register */
+  onSwitchMode?: () => void;
+};
+
+export function LoginForm({ className, onSwitchMode }: Props) {
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const refreshMe = useRefreshMe();
@@ -41,7 +48,7 @@ export function LoginForm() {
   }
 
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
         <CardTitle>Вход</CardTitle>
         <CardDescription>Войдите, чтобы редактировать свой профиль</CardDescription>
@@ -49,6 +56,7 @@ export function LoginForm() {
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <CardContent>
           <FieldGroup>
+            <GitHubButton />
             <TextField control={form.control} name="email" label="Email" type="email" autoComplete="email" />
             <TextField
               control={form.control}
@@ -68,9 +76,15 @@ export function LoginForm() {
             <Link href="/forgot-password" className="hover:text-foreground">
               Забыли пароль?
             </Link>
-            <Link href="/register" className="hover:text-foreground">
-              Регистрация
-            </Link>
+            {onSwitchMode ? (
+              <button type="button" onClick={onSwitchMode} className="hover:text-foreground">
+                Регистрация
+              </button>
+            ) : (
+              <Link href="/register" className="hover:text-foreground">
+                Регистрация
+              </Link>
+            )}
           </div>
         </CardFooter>
       </form>
