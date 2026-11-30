@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Service } from "@/lib/api";
 import { formatDuration, formatPrice } from "@/lib/contacts";
 import { useCollection } from "@/lib/queries";
+import { useSphere } from "@/lib/use-sphere";
 
 const PRICE_TYPES = [
   { value: "fixed", label: "Цена" },
@@ -137,6 +138,7 @@ function ServiceDialog({
 }) {
   const { create, update } = useCollection("services");
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(service) });
+  const { copy } = useSphere();
   const priceType = useWatch({ control: form.control, name: "price_type" });
 
   async function onSubmit(raw: Values) {
@@ -158,7 +160,7 @@ function ServiceDialog({
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
           <FieldGroup>
-            <TextField control={form.control} name="title" label="Название" placeholder="Профессиональная чистка зубов" />
+            <TextField control={form.control} name="title" label="Название" placeholder={copy.servicePlaceholder} />
             <Controller
               control={form.control}
               name="price_type"

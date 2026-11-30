@@ -1,6 +1,16 @@
 from django.contrib import admin
 
-from .models import Block, Education, Experience, Link, Profile, Project, Skill, SpokenLanguage
+from .models import (
+    Block,
+    Education,
+    Experience,
+    Link,
+    Profile,
+    Project,
+    Review,
+    Skill,
+    SpokenLanguage,
+)
 
 
 class LinkInline(admin.TabularInline):
@@ -52,3 +62,11 @@ class ProfileAdmin(admin.ModelAdmin):
         EducationInline,
         LanguageInline,
     ]
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ["author_name", "profile", "rating", "is_approved", "created_at"]
+    list_filter = ["is_approved", "rating"]
+    search_fields = ["author_name", "text", "profile__user__username"]
+    raw_id_fields = ["profile"]

@@ -217,7 +217,7 @@ function Footer() {
             <Link href="/login" className="text-ink/60 hover:text-ink">
               Вход
             </Link>
-            <Link href="/register" className="text-ink/60 hover:text-ink">
+            <Link href="/start" className="text-ink/60 hover:text-ink">
               Регистрация
             </Link>
             <Link href="/forgot-password" className="text-ink/60 hover:text-ink">

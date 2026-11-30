@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import type { Link, LinkIcon as LinkIconName } from "@/lib/api";
 import { useCollection } from "@/lib/queries";
 import { displayUrl, urlField } from "@/lib/url";
+import { useSphere } from "@/lib/use-sphere";
 
 const schema = z.object({
   title: z.string().trim().min(1, "Введите название").max(80, "Максимум 80 символов"),
@@ -28,11 +29,12 @@ type Values = z.input<typeof schema>;
 type Output = z.output<typeof schema>;
 
 export default function LinksPage() {
+  const { copy } = useSphere();
   const links = useCollection("links");
 
   return (
     <>
-      <PageHeader title="Ссылки" description="GitHub, Telegram, LinkedIn и любые другие ссылки. Перетаскивайте, чтобы изменить порядок." />
+      <PageHeader title="Ссылки" description={copy.linksDescription} />
       <div className="flex max-w-2xl flex-col gap-6">
         <AddLinkForm />
         {links.list.data ? (
@@ -57,6 +59,7 @@ export default function LinksPage() {
 
 function AddLinkForm() {
   const { create } = useCollection("links");
+  const { copy } = useSphere();
   const form = useForm<Values, unknown, Output>({ resolver: zodResolver(schema), defaultValues: { title: "", url: "" } });
 
   async function onSubmit(values: Output) {
@@ -71,8 +74,8 @@ function AddLinkForm() {
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="rounded-lg border p-4">
       <div className="grid gap-4 sm:grid-cols-[1fr_1.5fr_auto] sm:items-start">
-        <TextField control={form.control} name="title" label="Название" placeholder="GitHub" />
-        <TextField control={form.control} name="url" label="Ссылка" placeholder="github.com/username" />
+        <TextField control={form.control} name="title" label="Название" placeholder={copy.linkTitlePlaceholder} />
+        <TextField control={form.control} name="url" label="Ссылка" placeholder={copy.linkUrlPlaceholder} />
         <Button type="submit" className="sm:mt-6.5" disabled={form.formState.isSubmitting}>
           <PlusIcon /> Добавить
         </Button>

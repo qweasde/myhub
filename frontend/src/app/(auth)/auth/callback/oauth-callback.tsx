@@ -12,6 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
+import { api, type Me } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import { useRefreshMe } from "@/lib/session";
 
@@ -34,6 +35,19 @@ type Values = z.infer<typeof schema>;
 
 type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "signup" };
 
+// An account this fresh was just created by this very GitHub login
+const NEW_ACCOUNT_MS = 10 * 60 * 1000;
+
+/** A new account fills in the survey first (it saves to the signed-in user), a returning one goes home */
+async function landingFor(): Promise<string> {
+  try {
+    const me = await api<Me>("/me");
+    return Date.now() - new Date(me.date_joined).getTime() < NEW_ACCOUNT_MS ? "/start" : "/dashboard";
+  } catch {
+    return "/dashboard";
+  }
+}
+
 /** Where GitHub sends the browser back: finish the login, or ask for what's missing to sign up. */
 export function OAuthCallback() {
   const router = useRouter();
@@ -53,7 +67,7 @@ export function OAuthCallback() {
       .then(async (res) => {
         if (res.meta?.is_authenticated) {
           await refreshMe();
-          router.replace("/dashboard");
+          router.replace(await landingFor());
         } else if (res.data?.flows?.some((f) => f.id === "provider_signup" && f.is_pending)) {
           setState({ kind: "signup" });
         } else {
@@ -89,7 +103,7 @@ function ProviderSignupForm() {
     try {
       await auth.providerSignup(email, username);
       await refreshMe();
-      router.replace("/dashboard");
+      router.replace(`/start?username=${encodeURIComponent(username)}`);
     } catch (error) {
       applyAuthErrors(error, form.setError, ["email", "username"]);
     }

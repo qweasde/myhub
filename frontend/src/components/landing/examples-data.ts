@@ -47,12 +47,54 @@ function profile(
     languages: [],
     services: [],
     github: null,
+    reviews: [],
+    review_stats: { count: 0, average: null },
     theme,
     ...data,
   };
 }
 
+const reviews = [
+  { author_name: "Ольга", rating: 5, text: "Кожа после чистки как новая, всё бережно и без спешки. Записалась ещё." },
+  { author_name: "Марина", rating: 5, text: "Подобрали домашний уход, через месяц результат видно." },
+  { author_name: "Ирина", rating: 4, text: "Всё понравилось, только пришлось немного подождать." },
+].map((r) => ({ ...r, id: id(), created_at: "2026-09-20T10:00:00Z" }));
+
 export const EXAMPLES: Example[] = [
+  {
+    key: "specialist",
+    role: "Косметолог",
+    caption: "Мастеру и специалисту: прайс, работы, отзывы, адрес и запись",
+    profile: profile("portfolio", {
+      username: "anna_cosmo",
+      display_name: "Анна Смирнова",
+      profession: "Косметолог-эстетист",
+      location: "Казань",
+      bio: "9 лет практики. Чистки, пилинги и уход, который подходит именно вашей коже.",
+      status: "Есть окна на этой неделе",
+      telegram: "anna_cosmo",
+      phone: "+79001234567",
+      primary_action: "telegram",
+      work_formats: ["office"],
+      address: "Казань, ул. Баумана, 10",
+      hours: [...Array(5).fill({ from: "10:00", to: "20:00" }), { from: "11:00", to: "17:00" }, null],
+      avatar: avatar("АС", "#e9a07a", "#b4552d"),
+      blocks: [
+        { id: id(), type: "profile", config: {} },
+        { id: id(), type: "services", config: { title: "" } },
+        { id: id(), type: "reviews", config: { title: "" } },
+        { id: id(), type: "location", config: { title: "" } },
+        { id: id(), type: "contact", config: { title: "Записаться", text: "" } },
+      ],
+      services: [
+        { title: "Консультация", price: 1000, price_type: "fixed", duration: 30 },
+        { title: "Чистка лица", price: 3500, price_type: "fixed", duration: 90 },
+        { title: "Пилинг", price: 2500, price_type: "from", duration: 60 },
+      ].map((s, i) => ({ ...s, id: id(), order: i + 1, description: "", category: "" })) as ProfileViewData["services"],
+      reviews,
+      review_stats: { count: reviews.length, average: 4.7 },
+    }),
+  },
   {
     key: "developer",
     role: "Бэкенд-разработчик",

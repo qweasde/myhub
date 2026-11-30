@@ -4,6 +4,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ActionIcon } from "@/components/profile-blocks";
+import { HoursEditor } from "@/components/hours-editor";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
@@ -16,8 +17,6 @@ import { useProfile, useUpdateProfile } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const STATUS_HINTS = ["Принимаю запись", "Есть окна на этой неделе", "Запись на следующий месяц", "В отпуске"];
-const DAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
-const DEFAULT_DAY = { from: "10:00", to: "19:00" };
 
 type Values = {
   status: string;
@@ -57,7 +56,7 @@ export default function ContactsPage() {
         title="Контакты"
         description="Как с вами связаться, где вы принимаете и когда работаете."
       />
-      {profile ? <ContactsForm key={profile.username} profile={profile} /> : <Skeleton className="h-96 max-w-xl" />}
+      {profile ? <ContactsForm key={profile.username} profile={profile} /> : <Skeleton className="h-96 max-w-2xl" />}
     </>
   );
 }
@@ -122,7 +121,7 @@ function ContactsForm({ profile }: { profile: Profile }) {
   );
 
   return (
-    <form onSubmit={save} noValidate className="flex max-w-xl flex-col gap-10">
+    <form onSubmit={save} noValidate className="flex max-w-2xl flex-col gap-10">
       <Section title="Статус" description="Короткая строка под вашим именем с зелёной точкой.">
         {text("status", "Статус", { placeholder: "Принимаю запись", maxLength: 60 })}
         <div className="-mt-3 flex flex-wrap gap-1.5">
@@ -153,7 +152,26 @@ function ContactsForm({ profile }: { profile: Profile }) {
             </button>
           )}
         </div>
-        {text("telegram", "Telegram", { placeholder: "@username" })}
+        <Field data-invalid={!!errors.telegram}>
+          <FieldLabel htmlFor="telegram">Telegram</FieldLabel>
+          <div className="relative">
+            <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-muted-foreground">
+              @
+            </span>
+            <Input
+              id="telegram"
+              value={values.telegram}
+              // Pasted "@name" or "t.me/name" links become just "name"
+              onChange={(e) => set("telegram", e.target.value.replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)|@/gi, ""))}
+              placeholder="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={!!errors.telegram}
+              className="pl-6"
+            />
+          </div>
+          {errors.telegram && <FieldError>{errors.telegram}</FieldError>}
+        </Field>
         {text(
           "booking_url",
           "Онлайн-запись",
@@ -248,57 +266,5 @@ function Section({ title, description, children }: { title: string; description?
       <FieldGroup>{children}</FieldGroup>
       <FieldSeparator className="mt-2" />
     </section>
-  );
-}
-
-function HoursEditor({ hours, onChange, error }: { hours: Day[]; onChange: (hours: Day[]) => void; error?: string }) {
-  const setDay = (i: number, day: Day) => onChange(hours.map((d, j) => (j === i ? day : d)));
-  const monday = hours[0];
-
-  return (
-    <div className="flex flex-col gap-2">
-      {DAYS.map((name, i) => {
-        const day = hours[i];
-        return (
-          <div key={name} className="flex flex-wrap items-center gap-3">
-            <label className="flex w-40 items-center gap-3 text-sm">
-              <Switch checked={!!day} onCheckedChange={(on) => setDay(i, on ? (hours[i - 1] ?? monday ?? DEFAULT_DAY) : null)} />
-              {name}
-            </label>
-            {day ? (
-              <div className="flex items-center gap-2">
-                <Input
-                  type="time"
-                  aria-label={`${name}, начало`}
-                  value={day.from}
-                  onChange={(e) => setDay(i, { ...day, from: e.target.value })}
-                  className="w-28"
-                />
-                <span className="text-muted-foreground">—</span>
-                <Input
-                  type="time"
-                  aria-label={`${name}, конец`}
-                  value={day.to}
-                  onChange={(e) => setDay(i, { ...day, to: e.target.value })}
-                  className="w-28"
-                />
-              </div>
-            ) : (
-              <span className="text-sm text-muted-foreground">выходной</span>
-            )}
-          </div>
-        );
-      })}
-      {monday && (
-        <button
-          type="button"
-          onClick={() => onChange(hours.map((d, i) => (i < 5 ? monday : d)))}
-          className="mt-1 flex items-center gap-1.5 self-start text-xs text-muted-foreground hover:text-foreground"
-        >
-          <CopyIcon className="size-3" /> Как в понедельник на все будни
-        </button>
-      )}
-      {error && <FieldError>{error}</FieldError>}
-    </div>
   );
 }

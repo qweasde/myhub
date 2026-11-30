@@ -104,3 +104,34 @@ def test_theme(api, anon):
     assert api.patch("/api/v1/me/profile", {"theme": "dark"}, format="json").status_code == 200
     assert anon.get("/api/v1/profiles/islam").json()["theme"] == "dark"
     assert api.patch("/api/v1/me/profile", {"theme": "neon"}, format="json").status_code == 400
+
+
+def test_theme_custom_keeps_only_set_values(api):
+    response = api.patch(
+        "/api/v1/me/profile",
+        {
+            "theme_custom": {
+                "accent": "#B4552D",
+                "background": "",
+                "font": "serif",
+                "buttons": "pill",
+            }
+        },
+        format="json",
+    )
+    assert response.status_code == 200, response.json()
+    assert response.json()["theme_custom"] == {
+        "accent": "#b4552d",
+        "font": "serif",
+        "buttons": "pill",
+    }
+
+
+@pytest.mark.parametrize(
+    "custom",
+    [{"accent": "red"}, {"accent": "#12345"}, {"font": "comic"}, {"buttons": "round"}],
+)
+def test_theme_custom_rejects_bad_values(api, custom):
+    assert (
+        api.patch("/api/v1/me/profile", {"theme_custom": custom}, format="json").status_code == 400
+    )

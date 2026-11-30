@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClaimAddressLink } from "@/components/claim-address-link";
 import { buttonVariants } from "@/components/ui/button";
 
 export default function NotFound() {
@@ -13,9 +14,7 @@ export default function NotFound() {
         <Link href="/" className={buttonVariants({ variant: "outline" })}>
           На главную
         </Link>
-        <Link href="/register" className={buttonVariants()}>
-          Создать профиль
-        </Link>
+        <ClaimAddressLink className={buttonVariants()}>Создать профиль</ClaimAddressLink>
       </div>
     </main>
   );

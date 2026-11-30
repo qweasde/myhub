@@ -8,12 +8,14 @@ import { z } from "zod";
 import { applyApiErrors } from "@/components/form-errors";
 import { SwitchField, TextField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
+import { SphereSettings } from "@/components/sphere-settings";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Profile } from "@/lib/api";
 import { useAvatar, useProfile, useUpdateProfile } from "@/lib/queries";
 import { optionalUrlField } from "@/lib/url";
+import { useSphere } from "@/lib/use-sphere";
 
 const schema = z.object({
   display_name: z.string().max(80, "Максимум 80 символов"),
@@ -46,6 +48,7 @@ export default function ProfilePage() {
         <div className="flex max-w-xl flex-col gap-8">
           <AvatarEditor profile={profile} />
           <ProfileForm profile={profile} />
+          <SphereSettings profile={profile} />
         </div>
       ) : (
         <Skeleton className="h-96 max-w-xl" />
@@ -101,6 +104,7 @@ function AvatarEditor({ profile }: { profile: Profile }) {
 function ProfileForm({ profile }: { profile: Profile }) {
   const update = useUpdateProfile();
   const form = useForm<Values, unknown, Output>({ resolver: zodResolver(schema), defaultValues: toValues(profile) });
+  const { copy } = useSphere();
   const { reset } = form;
 
   // Keep the form in sync when the profile is refetched (e.g. after an avatar upload)
@@ -124,7 +128,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
           control={form.control}
           name="profession"
           label="Профессия"
-          placeholder="Стоматолог-терапевт"
+          placeholder={copy.professionPlaceholder}
         />
         <TextField
           control={form.control}

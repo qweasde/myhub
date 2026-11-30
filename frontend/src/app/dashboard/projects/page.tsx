@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api, uploadImage, type Project } from "@/lib/api";
 import { useCollection } from "@/lib/queries";
 import { optionalUrlField } from "@/lib/url";
+import { useSphere } from "@/lib/use-sphere";
 
 const schema = z.object({
   title: z.string().trim().min(1, "Введите название").max(100, "Максимум 100 символов"),
@@ -44,6 +45,7 @@ const toValues = (p?: Project): Values => ({
 });
 
 export default function ProjectsPage() {
+  const { copy } = useSphere();
   const projects = useCollection("projects");
   // undefined: closed, null: creating, Project: editing
   const [editing, setEditing] = useState<Project | null | undefined>(undefined);
@@ -51,8 +53,8 @@ export default function ProjectsPage() {
   return (
     <>
       <PageHeader
-        title="Проекты"
-        description="Карточки проектов для портфолио. Перетаскивайте, чтобы изменить порядок."
+        title={copy.projectsTitle}
+        description={copy.projectsDescription}
         action={
           <Button onClick={() => setEditing(null)}>
             <PlusIcon /> Добавить
@@ -141,6 +143,7 @@ function ProjectDialog({
   onClose: () => void;
 }) {
   const { create, update } = useCollection("projects");
+  const { copy, sphere } = useSphere();
   const form = useForm<Values, unknown, Output>({ resolver: zodResolver(schema), defaultValues: toValues(project) });
 
   async function onSubmit(values: Output) {
@@ -167,13 +170,13 @@ function ProjectDialog({
         {project && <ProjectImage project={project} />}
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
           <FieldGroup>
-            <TextField control={form.control} name="title" label="Название" placeholder="MyCar" />
+            <TextField control={form.control} name="title" label="Название" placeholder={copy.projectPlaceholder} />
             <TextField
               control={form.control}
               name="description"
               label="Описание"
               multiline
-              placeholder="Что делает проект и какую задачу решает"
+              placeholder={copy.projectDescriptionPlaceholder}
             />
             <Controller
               control={form.control}
@@ -185,13 +188,21 @@ function ProjectDialog({
                     id="technologies"
                     value={field.value}
                     onChange={field.onChange}
-                    placeholder="Django, Vue, PostgreSQL — Enter или запятая"
+                    placeholder={copy.projectTagsPlaceholder}
                   />
                 </Field>
               )}
             />
-            <TextField control={form.control} name="github_url" label="GitHub" placeholder="github.com/user/repo" />
-            <TextField control={form.control} name="demo_url" label="Демо" placeholder="mycar.app" />
+            {/* A repository link only makes sense in IT; elsewhere one generic link is enough */}
+            {(sphere === "it" || !!project?.github_url) && (
+              <TextField control={form.control} name="github_url" label="GitHub" placeholder="github.com/user/repo" />
+            )}
+            <TextField
+              control={form.control}
+              name="demo_url"
+              label={sphere === "it" ? "Демо" : "Ссылка"}
+              placeholder={sphere === "it" ? "mycar.app" : "Пост, видео или статья о работе"}
+            />
             <SwitchField
               control={form.control}
               name="is_featured"

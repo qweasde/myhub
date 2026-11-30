@@ -2,6 +2,7 @@ import uuid
 from pathlib import PurePosixPath
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -38,7 +39,33 @@ class Profile(models.Model):
     contact_email = models.EmailField(blank=True)
     avatar = models.ImageField(upload_to=upload_avatar, blank=True)
     theme = models.CharField(max_length=20, choices=Theme.choices, default=Theme.MINIMAL)
+    # Tweaks on top of the theme, all optional:
+    # {"accent": "#b4552d", "background": "#faf6f0", "font": "serif", "buttons": "pill"}
+    theme_custom = models.JSONField(default=dict, blank=True)
     is_published = models.BooleanField(default=True)
+
+    # Who the person is: the sphere adapts texts and special sections, the goal picks the
+    # set of dashboard sections (services and contacts for clients, resume for a job search)
+    class Sphere(models.TextChoices):
+        MEDICINE = "medicine", "Медицина"
+        BEAUTY = "beauty", "Красота и уход"
+        LAW = "law", "Право и финансы"
+        EDUCATION = "education", "Образование и репетиторство"
+        PSYCHOLOGY = "psychology", "Психология и коучинг"
+        SPORT = "sport", "Спорт и здоровье"
+        HOME = "home", "Ремонт и бытовые услуги"
+        CREATIVE = "creative", "Творчество"
+        IT = "it", "IT"
+        OTHER = "other", "Другое"
+
+    class Goal(models.TextChoices):
+        CLIENTS = "clients", "Привлекать клиентов"
+        JOB = "job", "Найти работу"
+
+    sphere = models.CharField(max_length=20, choices=Sphere.choices, default=Sphere.OTHER)
+    goal = models.CharField(max_length=20, choices=Goal.choices, default=Goal.CLIENTS)
+    # Dashboard sections the user turned on or off by hand: {"github": true, "services": false}
+    section_overrides = models.JSONField(default=dict, blank=True)
 
     # Shown next to the name, e.g. "Принимаю запись"
     status = models.CharField(max_length=60, blank=True)
@@ -69,6 +96,9 @@ class Profile(models.Model):
     visit_area = models.CharField(max_length=200, blank=True)
     # Seven entries, Monday first: null for a day off or {"from": "10:00", "to": "20:00"}
     hours = models.JSONField(default=list, blank=True)
+    # When the sign-up survey built the page. It runs once: later edits go through the dashboard,
+    # so a second run can't wipe what the person set up there
+    onboarded_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -179,6 +209,7 @@ class Block(OrderedModel):
         GITHUB = "github", "GitHub"
         SERVICES = "services", "Услуги и цены"
         LOCATION = "location", "Адрес и часы"
+        REVIEWS = "reviews", "Отзывы"
 
     # Every type except TEXT may appear at most once per profile
     REPEATABLE = {Type.TEXT}
@@ -201,6 +232,7 @@ class Block(OrderedModel):
 DEFAULT_BLOCKS = [
     Block.Type.PROFILE,
     Block.Type.SERVICES,
+    Block.Type.REVIEWS,
     Block.Type.LOCATION,
     Block.Type.CONTACT,
     Block.Type.LINKS,
@@ -212,6 +244,26 @@ def create_default_blocks(profile: Profile) -> None:
         Block(profile=profile, type=block_type, order=order)
         for order, block_type in enumerate(DEFAULT_BLOCKS, start=1)
     )
+
+
+class Review(models.Model):
+    """A client's review, sent through the page's review link. Shown once the owner approves it;
+    the owner can't write or edit one, so the reviews on a page come from clients."""
+
+    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="reviews")
+    author_name = models.CharField(max_length=60)
+    rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)]
+    )
+    text = models.TextField(max_length=1000)
+    is_approved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.author_name} → @{self.profile.user.username} ({self.rating}★)"
 
 
 # --- Resume -----------------------------------------------------------------

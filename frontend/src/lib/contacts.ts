@@ -64,7 +64,10 @@ export function formatPhone(phone: string): string {
 const rub = new Intl.NumberFormat("ru-RU");
 
 export function formatPrice(s: Pick<Service, "price" | "price_type">): string {
-  if (s.price_type === "negotiable" || s.price == null) return "по договорённости";
+  if (s.price_type === "negotiable") return "по договорённости";
+  // Only the sign-up preview has priced services without a price yet
+  if (s.price == null) return "цена —";
+  if (s.price === 0) return "бесплатно";
   return `${s.price_type === "from" ? "от " : ""}${rub.format(s.price)} ₽`;
 }
 

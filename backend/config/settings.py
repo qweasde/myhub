@@ -142,6 +142,7 @@ REST_FRAMEWORK = {
         "track": "120/min",
         "username_check": "60/min",
         "resume_import": "10/hour",
+        "review": "5/hour",
     },
     # One proxy (Next.js) in front of Django: take the client IP from X-Forwarded-For
     "NUM_PROXIES": 1,

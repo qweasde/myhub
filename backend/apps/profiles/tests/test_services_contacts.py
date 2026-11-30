@@ -6,7 +6,7 @@ SERVICES = "/api/v1/me/services"
 
 def test_new_profile_is_a_business_card(api):
     types = [b["type"] for b in api.get("/api/v1/me/blocks").json()]
-    assert types[:4] == ["profile", "services", "location", "contact"]
+    assert types[:5] == ["profile", "services", "reviews", "location", "contact"]
 
 
 def test_services_crud_and_price_rules(api):

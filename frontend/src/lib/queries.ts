@@ -15,6 +15,7 @@ import {
   type Link,
   type Profile,
   type Project,
+  type Review,
   type Service,
   type Skill,
   type SpokenLanguage,
@@ -75,6 +76,8 @@ type Collections = {
   education: Education;
   languages: SpokenLanguage;
   services: Service;
+  /** No create or reorder: reviews come from clients, newest first */
+  reviews: Review;
 };
 export type CollectionName = keyof Collections;
 

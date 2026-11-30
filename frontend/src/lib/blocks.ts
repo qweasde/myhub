@@ -16,6 +16,7 @@ export type BlockConfigs = {
   github: { title: string };
   services: { title: string };
   location: { title: string };
+  reviews: { title: string };
 };
 
 export type AnyBlock = { [T in BlockType]: { id: number; type: T; config: BlockConfigs[T] } }[BlockType];
@@ -132,6 +133,13 @@ export const BLOCKS: Record<BlockType, BlockMeta> = {
     defaultTitle: "Где и когда",
     dataHref: "/dashboard/contacts",
     fields: [titleField("Где и когда")],
+  },
+  reviews: {
+    label: "Отзывы",
+    description: "Оценки и отзывы клиентов, которые вы одобрили",
+    defaultTitle: "Отзывы",
+    dataHref: "/dashboard/reviews",
+    fields: [titleField("Отзывы")],
   },
   github: {
     label: "GitHub",

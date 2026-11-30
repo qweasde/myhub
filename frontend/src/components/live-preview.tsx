@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { AnyBlock } from "@/lib/blocks";
 import { clearPreviewFocus, usePreviewFocus } from "@/lib/preview-focus";
 import { useCollection, useGitHub, useProfile } from "@/lib/queries";
+import { reviewStats } from "@/lib/reviews";
 
 /** What /@username shows, assembled from the dashboard's own (already cached) queries. */
 function usePreviewData(): ProfileViewData | undefined {
@@ -22,12 +23,18 @@ function usePreviewData(): ProfileViewData | undefined {
   const education = useCollection("education").list.data;
   const languages = useCollection("languages").list.data;
   const services = useCollection("services").list.data;
+  const reviews = useCollection("reviews").list.data;
   const github = useGitHub().status.data;
 
   return useMemo(() => {
-    if (!profile || !blocks || !links || !projects || !skills || !experience || !education || !languages || !services || !github) {
+    if (
+      !profile || !blocks || !links || !projects || !skills || !experience || !education || !languages || !services ||
+      !reviews || !github
+    ) {
       return undefined;
     }
+    // Only approved reviews are on the page
+    const approved = reviews.filter((r) => r.is_approved);
     return {
       ...profile,
       blocks: blocks.filter((b) => b.is_visible ?? true) as unknown as AnyBlock[],
@@ -38,9 +45,11 @@ function usePreviewData(): ProfileViewData | undefined {
       education,
       languages,
       services,
+      reviews: approved,
+      review_stats: reviewStats(approved),
       github: github.account?.synced_at ? github.account : null,
     };
-  }, [profile, blocks, links, projects, skills, experience, education, languages, services, github]);
+  }, [profile, blocks, links, projects, skills, experience, education, languages, services, reviews, github]);
 }
 
 function PreviewBody() {

@@ -10,8 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
 import { useCollection } from "@/lib/queries";
+import { useSphere } from "@/lib/use-sphere";
 
 export default function SkillsPage() {
+  const { copy } = useSphere();
   const skills = useCollection("skills");
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
@@ -32,8 +34,8 @@ export default function SkillsPage() {
   return (
     <>
       <PageHeader
-        title="Навыки"
-        description="Технологии и инструменты, с которыми вы работаете. Порядок меняется перетаскиванием."
+        title={copy.skillsTitle}
+        description={copy.skillsDescription}
       />
       <div className="flex max-w-2xl flex-col gap-6">
         <form onSubmit={add} className="flex flex-col gap-2">
@@ -41,7 +43,7 @@ export default function SkillsPage() {
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Например, Django"
+              placeholder={copy.skillsPlaceholder}
               maxLength={40}
               aria-label="Новый навык"
               aria-invalid={!!error}
