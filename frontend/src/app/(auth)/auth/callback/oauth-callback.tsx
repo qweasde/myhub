@@ -21,6 +21,7 @@ const ERRORS: Record<string, string> = {
   cancelled: "Вход через GitHub отменён.",
   denied: "GitHub не дал доступ к аккаунту.",
   signup_closed: "Регистрация сейчас закрыта.",
+  not_configured: "Вход через GitHub пока не настроен. Войдите по email и паролю.",
 };
 
 const schema = z.object({

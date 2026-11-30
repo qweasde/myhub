@@ -15,13 +15,14 @@ S = Profile.Sphere
 
 logger = logging.getLogger(__name__)
 
-# Calm themes for trust-based work, brighter ones for creative work
+# Light flat themes for most work, brighter ones for creative work. "Portfolio" is not a
+# default any more: its shadows and spacing make a business card feel heavy.
 SPHERE_THEMES = {
     S.MEDICINE: Profile.Theme.MINIMAL,
-    S.BEAUTY: Profile.Theme.PORTFOLIO,
+    S.BEAUTY: Profile.Theme.MINIMAL,
     S.LAW: Profile.Theme.MINIMAL,
-    S.EDUCATION: Profile.Theme.PORTFOLIO,
-    S.PSYCHOLOGY: Profile.Theme.PORTFOLIO,
+    S.EDUCATION: Profile.Theme.MINIMAL,
+    S.PSYCHOLOGY: Profile.Theme.MINIMAL,
     S.SPORT: Profile.Theme.DARK,
     S.HOME: Profile.Theme.MINIMAL,
     S.CREATIVE: Profile.Theme.CREATIVE,

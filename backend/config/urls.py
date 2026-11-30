@@ -1,11 +1,10 @@
-from allauth.socialaccount.providers.github import views as github_oauth
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from apps.accounts.views import MeView, UsernameCheckView
+from apps.accounts.views import MeView, UsernameCheckView, github_callback
 from apps.core.views import health
 
 # API routes have no trailing slash: the Next.js proxy strips them.
@@ -24,7 +23,7 @@ urlpatterns = [
     # No trailing slash: the Next.js proxy strips it.
     path(
         "accounts/github/login/callback",
-        github_oauth.oauth2_callback,
+        github_callback,
         name="github_callback",
     ),
     path("api/v1/", include(api_urlpatterns)),

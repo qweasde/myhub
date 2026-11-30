@@ -32,7 +32,7 @@ def test_survey_builds_a_business_card(api):
     assert profile["sphere"] == "beauty"
     assert profile["profession"] == "Косметолог-эстетист"
     assert profile["whatsapp"] == "+79001234567"
-    assert profile["theme"] == "portfolio"
+    assert profile["theme"] == "minimal"
     assert profile["is_published"] is True
 
     services = api.get("/api/v1/me/services").json()
@@ -56,7 +56,7 @@ def test_picked_theme_wins_over_the_sphere_one(api):
 
 def test_unknown_theme_falls_back_to_the_sphere_one(api):
     survey = {**COSMETOLOGIST, "profile": {**COSMETOLOGIST["profile"], "theme": "neon"}}
-    assert api.post(URL, survey, format="json").json()["theme"] == "portfolio"
+    assert api.post(URL, survey, format="json").json()["theme"] == "minimal"
 
 
 def test_the_survey_runs_once(api):

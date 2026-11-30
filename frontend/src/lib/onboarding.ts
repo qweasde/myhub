@@ -103,10 +103,10 @@ export function servicesFromPresets(sphere: Sphere, profession: string): DraftSe
 
 const THEMES: Record<Sphere, ThemeName> = {
   medicine: "minimal",
-  beauty: "portfolio",
+  beauty: "minimal",
   law: "minimal",
-  education: "portfolio",
-  psychology: "portfolio",
+  education: "minimal",
+  psychology: "minimal",
   sport: "dark",
   home: "minimal",
   creative: "creative",

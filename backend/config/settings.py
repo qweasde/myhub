@@ -164,7 +164,8 @@ HEADLESS_CLIENTS = ("browser",)
 HEADLESS_FRONTEND_URLS = {
     "account_confirm_email": f"{FRONTEND_URL}/verify-email/{{key}}",
     "account_reset_password_from_key": f"{FRONTEND_URL}/reset-password/{{key}}",
-    "account_signup": f"{FRONTEND_URL}/register",
+    # GitHub sign-up that still needs an email or username: the callback page asks for them
+    "account_signup": f"{FRONTEND_URL}/auth/callback",
     "socialaccount_login_error": f"{FRONTEND_URL}/auth/callback",
 }
 ACCOUNT_LOGIN_METHODS = {"email"}

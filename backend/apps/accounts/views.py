@@ -1,5 +1,8 @@
 from allauth.account.adapter import get_adapter
+from allauth.socialaccount.providers.github import views as github_oauth
+from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.shortcuts import redirect
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.generics import RetrieveAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -45,3 +48,15 @@ class UsernameCheckView(APIView):
                 available, reason = False, exc.messages[0]
         data = {"username": username.lower(), "available": available, "reason": reason}
         return Response(UsernameCheckSerializer(data).data)
+
+
+def github_callback(request):
+    """OAuth callback of "Sign in with GitHub".
+
+    Without an OAuth app (GITHUB_CLIENT_ID) allauth raises SocialApp.DoesNotExist and the
+    user sees a 500. The button is hidden then, but the URL can still be opened directly:
+    send the browser to the frontend callback page, which explains what happened.
+    """
+    if not settings.GITHUB_CLIENT_ID:
+        return redirect(f"{settings.FRONTEND_URL}/auth/callback?error=not_configured")
+    return github_oauth.oauth2_callback(request)

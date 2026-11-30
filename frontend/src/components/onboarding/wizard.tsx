@@ -64,6 +64,7 @@ const PREVIEW_HINTS = {
   skills: "Навыки — добавите после регистрации",
   languages: "Языки — добавите после регистрации",
   github: "GitHub — подключите после регистрации",
+  text: "Текст о себе — добавите после регистрации",
 };
 
 // Which preview block shows an answer: editing it, or opening its step, brings the block into view
