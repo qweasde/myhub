@@ -1,0 +1,143 @@
+{
+  "_comment": "Ready price lists for the sign-up survey. 'specialties' keys are matched as a word inside the typed specialty (longest key wins): 'стоматолог-терапевт' gets 'стоматолог'. Without a match the sphere list is used. 'price' is only a hint in the empty field, the user types their own.",
+  "specialties": {
+    "стоматолог": [
+      { "title": "Консультация и осмотр", "duration": 30, "price": 1500 },
+      { "title": "Профессиональная чистка зубов", "duration": 60, "price": 5000 },
+      { "title": "Лечение кариеса", "duration": 60, "price": 6000, "price_type": "from" },
+      { "title": "Лечение каналов", "duration": 90, "price": 12000, "price_type": "from" },
+      { "title": "Отбеливание", "duration": 90, "price": 15000, "price_type": "from" },
+      { "title": "Удаление зуба", "duration": 40, "price": 4000, "price_type": "from" }
+    ],
+    "косметолог": [
+      { "title": "Консультация косметолога", "duration": 30, "price": 1500 },
+      { "title": "Чистка лица", "duration": 90, "price": 4000 },
+      { "title": "Пилинг", "duration": 60, "price": 3500, "price_type": "from" },
+      { "title": "Массаж лица", "duration": 45, "price": 3000 },
+      { "title": "Биоревитализация", "duration": 60, "price": 9000, "price_type": "from" },
+      { "title": "Контурная пластика губ", "duration": 60, "price": 15000, "price_type": "from" }
+    ],
+    "маникюр": [
+      { "title": "Маникюр без покрытия", "duration": 60, "price": 1500 },
+      { "title": "Маникюр с покрытием гель-лак", "duration": 120, "price": 2800 },
+      { "title": "Наращивание ногтей", "duration": 180, "price": 4000, "price_type": "from" },
+      { "title": "Снятие покрытия", "duration": 20, "price": 500 },
+      { "title": "Дизайн ногтей", "price": 100, "price_type": "from" }
+    ],
+    "педикюр": [
+      { "title": "Педикюр без покрытия", "duration": 90, "price": 2500 },
+      { "title": "Педикюр с покрытием", "duration": 120, "price": 3200 },
+      { "title": "Экспресс-педикюр (пальчики)", "duration": 60, "price": 1800 }
+    ],
+    "парикмахер": [
+      { "title": "Женская стрижка", "duration": 60, "price": 2500, "price_type": "from" },
+      { "title": "Мужская стрижка", "duration": 45, "price": 1500 },
+      { "title": "Окрашивание в один тон", "duration": 120, "price": 4500, "price_type": "from" },
+      { "title": "Сложное окрашивание", "duration": 240, "price": 9000, "price_type": "from" },
+      { "title": "Укладка", "duration": 45, "price": 2000 }
+    ],
+    "массаж": [
+      { "title": "Классический массаж спины", "duration": 40, "price": 2500 },
+      { "title": "Массаж всего тела", "duration": 90, "price": 5000 },
+      { "title": "Антицеллюлитный массаж", "duration": 60, "price": 3500 },
+      { "title": "Массаж шейно-воротниковой зоны", "duration": 30, "price": 1800 }
+    ],
+    "бровист": [
+      { "title": "Коррекция бровей", "duration": 30, "price": 1000 },
+      { "title": "Окрашивание бровей", "duration": 40, "price": 1200 },
+      { "title": "Долговременная укладка бровей", "duration": 60, "price": 2500 }
+    ],
+    "юрист": [
+      { "title": "Консультация", "duration": 60, "price": 3000 },
+      { "title": "Составление искового заявления", "price": 7000, "price_type": "from" },
+      { "title": "Представительство в суде", "price_type": "negotiable" },
+      { "title": "Проверка договора", "price": 5000, "price_type": "from" },
+      { "title": "Претензия досудебная", "price": 4000, "price_type": "from" }
+    ],
+    "бухгалтер": [
+      { "title": "Консультация", "duration": 60, "price": 2500 },
+      { "title": "Бухгалтерское сопровождение ИП", "price": 5000, "price_type": "from" },
+      { "title": "Декларация 3-НДФЛ", "price": 3000 },
+      { "title": "Восстановление учёта", "price_type": "negotiable" }
+    ],
+    "психолог": [
+      { "title": "Индивидуальная консультация", "duration": 50, "price": 4000 },
+      { "title": "Первая встреча-знакомство", "duration": 30, "price": 2000 },
+      { "title": "Семейная консультация", "duration": 80, "price": 6000 },
+      { "title": "Консультация онлайн", "duration": 50, "price": 3500 }
+    ],
+    "репетитор": [
+      { "title": "Индивидуальное занятие", "duration": 60, "price": 2000 },
+      { "title": "Пробное занятие", "duration": 30, "price": 0 },
+      { "title": "Подготовка к ЕГЭ / ОГЭ", "duration": 90, "price": 3000 },
+      { "title": "Занятие в мини-группе", "duration": 90, "price": 1200 }
+    ],
+    "тренер": [
+      { "title": "Персональная тренировка", "duration": 60, "price": 3000 },
+      { "title": "Пробная тренировка", "duration": 60, "price": 1500 },
+      { "title": "Абонемент на 10 тренировок", "price": 25000 },
+      { "title": "Программа тренировок онлайн", "price": 5000, "price_type": "from" }
+    ],
+    "фотограф": [
+      { "title": "Индивидуальная фотосессия, 1 час", "duration": 60, "price": 6000 },
+      { "title": "Семейная фотосессия", "duration": 90, "price": 9000 },
+      { "title": "Свадебная съёмка", "price": 40000, "price_type": "from" },
+      { "title": "Репортажная съёмка мероприятия", "price": 5000, "price_type": "from" }
+    ],
+    "дизайнер": [
+      { "title": "Логотип", "price": 15000, "price_type": "from" },
+      { "title": "Дизайн лендинга", "price": 30000, "price_type": "from" },
+      { "title": "Фирменный стиль", "price_type": "negotiable" }
+    ],
+    "разработчик": [
+      { "title": "Лендинг под ключ", "price": 40000, "price_type": "from" },
+      { "title": "Доработка существующего сайта", "price": 2500, "price_type": "from" },
+      { "title": "Telegram-бот", "price": 30000, "price_type": "from" },
+      { "title": "Консультация, 1 час", "duration": 60, "price": 3000 }
+    ]
+  },
+  "spheres": {
+    "medicine": [
+      { "title": "Первичный приём", "duration": 30, "price": 2000 },
+      { "title": "Повторный приём", "duration": 20, "price": 1500 },
+      { "title": "Консультация онлайн", "duration": 30, "price": 1500 }
+    ],
+    "beauty": [
+      { "title": "Консультация", "duration": 30, "price": 1000 },
+      { "title": "Процедура", "duration": 60, "price": 3000, "price_type": "from" }
+    ],
+    "law": [
+      { "title": "Консультация", "duration": 60, "price": 3000 },
+      { "title": "Подготовка документов", "price": 5000, "price_type": "from" },
+      { "title": "Сопровождение дела", "price_type": "negotiable" }
+    ],
+    "education": [
+      { "title": "Индивидуальное занятие", "duration": 60, "price": 2000 },
+      { "title": "Пробное занятие", "duration": 30, "price": 0 }
+    ],
+    "psychology": [
+      { "title": "Индивидуальная консультация", "duration": 50, "price": 3500 },
+      { "title": "Консультация онлайн", "duration": 50, "price": 3000 }
+    ],
+    "sport": [
+      { "title": "Персональная тренировка", "duration": 60, "price": 2500 },
+      { "title": "Пробное занятие", "duration": 60, "price": 1000 }
+    ],
+    "home": [
+      { "title": "Выезд мастера и оценка", "price": 1000 },
+      { "title": "Работы по договорённости", "price_type": "negotiable" }
+    ],
+    "creative": [
+      { "title": "Базовый пакет", "price": 5000, "price_type": "from" },
+      { "title": "Индивидуальный проект", "price_type": "negotiable" }
+    ],
+    "it": [
+      { "title": "Консультация, 1 час", "duration": 60, "price": 3000 },
+      { "title": "Разработка под задачу", "price_type": "negotiable" }
+    ],
+    "other": [
+      { "title": "Консультация", "duration": 60, "price": 2000 },
+      { "title": "Услуга под задачу", "price_type": "negotiable" }
+    ]
+  }
+}

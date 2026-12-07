@@ -10,7 +10,6 @@ import {
   WORK_FORMATS,
   formatDuration,
   formatHours,
-  formatPhone,
   formatPrice,
   groupServices,
   mapUrl,
@@ -54,6 +53,7 @@ export function PrimaryButton({
       rel={external ? "noreferrer" : undefined}
       data-track-action={button.action}
       data-main-cta={main ? "" : undefined}
+      data-shape
       tabIndex={tabIndex}
       className={cn(
         "flex items-center justify-center gap-2 rounded-full bg-profile-accent px-6 py-3 font-medium text-profile-accent-foreground shadow-sm transition-transform active:scale-[0.98]",
@@ -154,13 +154,11 @@ export function ContactButtonsBlock({
   title,
   text,
   buttons,
-  phone,
   theme,
 }: {
   title: string;
   text: string;
   buttons: ContactButton[];
-  phone?: string;
   theme: Theme;
 }) {
   const [main, ...rest] = buttons;
@@ -180,6 +178,7 @@ export function ContactButtonsBlock({
                 target={external ? "_blank" : undefined}
                 rel={external ? "noreferrer" : undefined}
                 data-track-action={b.action}
+                data-shape
                 className={cn("flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all", theme.link)}
               >
                 <ActionIcon action={b.action} />
@@ -189,7 +188,6 @@ export function ContactButtonsBlock({
           })}
         </div>
       )}
-      {phone && <span className="text-sm text-muted-foreground tabular-nums">{formatPhone(phone)}</span>}
     </section>
   );
 }

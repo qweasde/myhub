@@ -37,7 +37,7 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader title={`Привет, ${profile?.display_name || me?.username || ""}!`} />
-      <div className="flex flex-col gap-6">
+      <div className="flex max-w-2xl flex-col gap-6">
         <QuickStart />
         {profile ? <ShareCard profile={profile} /> : <Skeleton className="h-24" />}
         <section>
@@ -68,16 +68,22 @@ function QuickStart() {
   const projects = useCollection("projects").list.data;
   const [open, setOpen] = useState(false);
   const fresh = profile && links && projects && !profile.display_name && !links.length && !projects.length;
-  if (!fresh) return null;
+  const unknownSphere = profile?.sphere === "other";
+  if (!fresh && !unknownSphere) return null;
 
   return (
     <section className="flex flex-col gap-4 rounded-xl border bg-muted/40 p-5">
       <div>
-        <h2 className="font-medium">С чего начать</h2>
-        <p className="text-sm text-muted-foreground">Выберите готовую раскладку страницы или заполните профиль из резюме.</p>
+        <h2 className="font-medium">Расскажите, чем вы занимаетесь</h2>
+        <p className="text-sm text-muted-foreground">
+          Пара вопросов о сфере и услугах: соберём страницу и подстроим кабинет под вас.
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setOpen(true)}>
+        <Link href="/start" className={buttonVariants()}>
+          Пройти опрос
+        </Link>
+        <Button variant="outline" onClick={() => setOpen(true)}>
           <LayoutTemplateIcon /> Выбрать шаблон
         </Button>
         <Link href="/dashboard/import" className={buttonVariants({ variant: "outline" })}>

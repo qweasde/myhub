@@ -12,6 +12,8 @@ import {
   PhoneIcon,
   ReceiptTextIcon,
   LinkIcon,
+  type LucideIcon,
+  MessageSquareQuoteIcon,
   SparklesIcon,
   UserIcon,
 } from "lucide-react";
@@ -23,20 +25,32 @@ import { LivePreviewButton, LivePreviewPanel } from "@/components/live-preview";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { auth } from "@/lib/auth";
+import { useCollection } from "@/lib/queries";
 import { useMe, useRefreshMe } from "@/lib/session";
+import type { Copy, Section } from "@/lib/spheres";
+import { useSphere } from "@/lib/use-sphere";
 import { cn } from "@/lib/utils";
 
-const NAV = [
+type NavItem = {
+  href: string;
+  label: string | ((copy: Copy) => string);
+  icon: LucideIcon;
+  /** Shown only when one of these sections is on for the user (sphere, goal, overrides) */
+  sections?: Section[];
+};
+
+const NAV: NavItem[] = [
   { href: "/dashboard", label: "Обзор", icon: LayoutDashboardIcon },
   { href: "/dashboard/builder", label: "Конструктор", icon: LayoutTemplateIcon },
   { href: "/dashboard/profile", label: "Профиль", icon: UserIcon },
-  { href: "/dashboard/services", label: "Услуги", icon: ReceiptTextIcon },
-  { href: "/dashboard/contacts", label: "Контакты", icon: PhoneIcon },
+  { href: "/dashboard/services", label: "Услуги", icon: ReceiptTextIcon, sections: ["services"] },
+  { href: "/dashboard/contacts", label: "Контакты", icon: PhoneIcon, sections: ["contacts"] },
+  { href: "/dashboard/reviews", label: "Отзывы", icon: MessageSquareQuoteIcon },
+  { href: "/dashboard/projects", label: (c) => c.projectsTitle, icon: FolderKanbanIcon, sections: ["projects"] },
+  { href: "/dashboard/skills", label: (c) => c.skillsTitle, icon: SparklesIcon, sections: ["skills"] },
+  { href: "/dashboard/resume", label: (c) => c.resumeTitle, icon: FileTextIcon, sections: ["resume"] },
   { href: "/dashboard/links", label: "Ссылки", icon: LinkIcon },
-  { href: "/dashboard/projects", label: "Проекты", icon: FolderKanbanIcon },
-  { href: "/dashboard/skills", label: "Навыки", icon: SparklesIcon },
-  { href: "/dashboard/resume", label: "Резюме", icon: FileTextIcon },
-  { href: "/dashboard/import", label: "Импорт", icon: FileInputIcon },
+  { href: "/dashboard/import", label: "Импорт", icon: FileInputIcon, sections: ["import", "github"] },
   { href: "/dashboard/analytics", label: "Аналитика", icon: ChartLineIcon },
 ];
 
@@ -45,6 +59,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { data: me, isError } = useMe();
   const refreshMe = useRefreshMe();
+  const { copy, sections, loaded } = useSphere();
+  // Until the profile loads, only the sections everyone has (no flash of foreign ones)
+  // New reviews wait for approval: a counter next to the section
+  const pendingReviews = useCollection("reviews").list.data?.filter((r) => !r.is_approved).length;
+  const nav = NAV.filter((item) => !item.sections || (loaded && item.sections.some((s) => sections.has(s))));
 
   useEffect(() => {
     if (me === null) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -103,7 +122,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:flex-row md:gap-10 md:py-10"
       >
         <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:w-48 md:shrink-0 md:flex-col md:px-0">
-          {NAV.map(({ href, label, icon: Icon }) => (
+          {nav.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
@@ -113,7 +132,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               )}
             >
               <Icon className="size-4" />
-              {label}
+              {typeof label === "function" ? label(copy) : label}
+              {href === "/dashboard/reviews" && !!pendingReviews && (
+                <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-xs font-medium text-white tabular-nums" aria-label="новых">
+                  {pendingReviews}
+                </span>
+              )}
             </Link>
           ))}
         </nav>

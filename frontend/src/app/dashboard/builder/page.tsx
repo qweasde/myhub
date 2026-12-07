@@ -10,6 +10,7 @@ import {
   LinkIcon,
   MailIcon,
   MapPinIcon,
+  MessageSquareQuoteIcon,
   PlusIcon,
   ReceiptTextIcon,
   Settings2Icon,
@@ -43,12 +44,16 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Block } from "@/lib/api";
 import { type AnyBlock, BLOCK_TYPES, BLOCKS, type BlockType, blockTitle } from "@/lib/blocks";
 import { clearPreviewFocus, focusPreviewBlock, usePreviewFocus } from "@/lib/preview-focus";
+import { BLOCK_SECTION } from "@/lib/spheres";
+import { useSphere } from "@/lib/use-sphere";
 import { useCollection, useProfile, useUpdateProfile } from "@/lib/queries";
 import { THEME_NAMES, THEMES } from "@/lib/themes";
+import { ThemeEditor } from "@/components/theme-editor";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<BlockType, LucideIcon> = {
   profile: UserIcon,
+  reviews: MessageSquareQuoteIcon,
   links: LinkIcon,
   text: TypeIcon,
   projects: FolderKanbanIcon,
@@ -93,6 +98,7 @@ export default function BuilderPage() {
       />
       <div className="flex max-w-2xl flex-col gap-6">
         <ThemePicker />
+        <ThemeEditor />
         {blocks.list.data ? (
           <SortableList
             items={blocks.list.data}
@@ -304,6 +310,13 @@ function AddBlockDialog({ blocks }: { blocks: Block[] }) {
   const [open, setOpen] = useState(false);
   const { create } = useCollection("blocks");
   const present = new Set(blocks.map((b) => b.type));
+  const { sections } = useSphere();
+  // Blocks of sections the user doesn't have (e.g. GitHub for a cosmetologist) aren't offered;
+  // they can be turned on in Профиль → «Разделы кабинета»
+  const offered = BLOCK_TYPES.filter((type) => {
+    const section = BLOCK_SECTION[type];
+    return !section || sections.has(section);
+  });
 
   async function add(type: BlockType) {
     try {
@@ -325,7 +338,7 @@ function AddBlockDialog({ blocks }: { blocks: Block[] }) {
           <DialogTitle>Добавить блок</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-2">
-          {BLOCK_TYPES.map((type) => {
+          {offered.map((type) => {
             const meta = BLOCKS[type];
             const Icon = ICONS[type];
             const taken = !meta.repeatable && present.has(type);

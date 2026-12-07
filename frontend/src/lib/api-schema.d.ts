@@ -430,6 +430,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Applies the sign-up survey in one go (sent right after registration). */
+        post: operations["me_onboarding_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/profile": {
         parameters: {
             query?: never;
@@ -532,6 +549,41 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reviews of the current user's page: approve, hide or delete. New ones come from clients. */
+        get: operations["me_reviews_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Reviews of the current user's page: approve, hide or delete. New ones come from clients. */
+        delete: operations["me_reviews_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Reviews of the current user's page: approve, hide or delete. New ones come from clients. */
+        patch: operations["me_reviews_partial_update"];
         trace?: never;
     };
     "/api/v1/me/services": {
@@ -673,6 +725,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{username}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A client leaves a review by the page's link. It waits for the owner's approval. */
+        post: operations["profiles_reviews_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sitemap": {
         parameters: {
             query?: never;
@@ -768,9 +837,17 @@ export interface components {
          *     * `github` - GitHub
          *     * `services` - Услуги и цены
          *     * `location` - Адрес и часы
+         *     * `reviews` - Отзывы
          * @enum {string}
          */
-        BlockTypeEnum: "profile" | "links" | "text" | "projects" | "skills" | "contact" | "experience" | "education" | "languages" | "github" | "services" | "location";
+        BlockTypeEnum: "profile" | "links" | "text" | "projects" | "skills" | "contact" | "experience" | "education" | "languages" | "github" | "services" | "location" | "reviews";
+        /**
+         * @description * `square` - square
+         *     * `rounded` - rounded
+         *     * `pill` - pill
+         * @enum {string}
+         */
+        ButtonsEnum: "square" | "rounded" | "pill";
         Connect: {
             login: string;
         };
@@ -802,6 +879,14 @@ export interface components {
             description?: string;
             readonly order: number;
         };
+        /**
+         * @description * `sans` - sans
+         *     * `serif` - serif
+         *     * `mono` - mono
+         *     * `display` - display
+         * @enum {string}
+         */
+        FontEnum: "sans" | "serif" | "mono" | "display";
         GitHubAccount: {
             readonly login: string;
             readonly name: string;
@@ -818,6 +903,12 @@ export interface components {
         GitHubStatus: {
             account: components["schemas"]["GitHubAccount"] | null;
         };
+        /**
+         * @description * `clients` - Привлекать клиентов
+         *     * `job` - Найти работу
+         * @enum {string}
+         */
+        GoalEnum: "clients" | "job";
         Hour: {
             to: string;
             from: string;
@@ -881,6 +972,16 @@ export interface components {
              * Format: date-time
              */
             readonly date_joined: string;
+            readonly onboarded: boolean;
+        };
+        /** @description Profile fields are validated by ProfileSerializer, services by ServiceSerializer. */
+        Onboarding: {
+            profile: {
+                [key: string]: unknown;
+            };
+            services?: {
+                [key: string]: unknown;
+            }[];
         };
         PatchedBlock: {
             readonly id?: number;
@@ -930,7 +1031,11 @@ export interface components {
             /** Format: uri */
             readonly avatar?: string | null;
             theme?: components["schemas"]["ThemeEnum"];
+            theme_custom?: components["schemas"]["ThemeCustom"];
             is_published?: boolean;
+            sphere?: components["schemas"]["SphereEnum"];
+            goal?: components["schemas"]["GoalEnum"];
+            section_overrides?: unknown;
             status?: string;
             phone?: string;
             whatsapp?: string;
@@ -954,6 +1059,16 @@ export interface components {
             technologies?: string[];
             is_featured?: boolean;
             readonly order?: number;
+        };
+        /** @description The owner's view: only approval can be changed, the text is the client's. */
+        PatchedReview: {
+            readonly id?: number;
+            readonly author_name?: string;
+            readonly rating?: number;
+            readonly text?: string;
+            is_approved?: boolean;
+            /** Format: date-time */
+            readonly created_at?: string;
         };
         PatchedService: {
             readonly id?: number;
@@ -1003,7 +1118,11 @@ export interface components {
             /** Format: uri */
             readonly avatar: string | null;
             theme?: components["schemas"]["ThemeEnum"];
+            theme_custom?: components["schemas"]["ThemeCustom"];
             is_published?: boolean;
+            sphere?: components["schemas"]["SphereEnum"];
+            goal?: components["schemas"]["GoalEnum"];
+            section_overrides?: unknown;
             status?: string;
             phone?: string;
             whatsapp?: string;
@@ -1060,6 +1179,8 @@ export interface components {
             /** Format: uri */
             readonly avatar: string | null;
             theme?: components["schemas"]["ThemeEnum"];
+            theme_custom?: components["schemas"]["ThemeCustom"];
+            sphere?: components["schemas"]["SphereEnum"];
             status?: string;
             phone?: string;
             whatsapp?: string;
@@ -1080,6 +1201,16 @@ export interface components {
             readonly languages: components["schemas"]["SpokenLanguage"][];
             readonly services: components["schemas"]["Service"][];
             readonly github: components["schemas"]["PublicGitHub"] | null;
+            readonly reviews: components["schemas"]["PublicReview"][];
+            readonly review_stats: components["schemas"]["ReviewStats"];
+        };
+        PublicReview: {
+            readonly id: number;
+            author_name: string;
+            rating: number;
+            text: string;
+            /** Format: date-time */
+            readonly created_at: string;
         };
         Reorder: {
             ids: number[];
@@ -1107,6 +1238,27 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly applied_at: string | null;
+        };
+        /** @description The owner's view: only approval can be changed, the text is the client's. */
+        Review: {
+            readonly id: number;
+            readonly author_name: string;
+            readonly rating: number;
+            readonly text: string;
+            is_approved?: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ReviewStats: {
+            count: number;
+            /** Format: double */
+            average: number | null;
+        };
+        ReviewSubmit: {
+            author_name: string;
+            rating: number;
+            text: string;
+            website?: string;
         };
         /**
          * @description * `profile` - profile
@@ -1140,6 +1292,20 @@ export interface components {
             name: string;
             readonly order: number;
         };
+        /**
+         * @description * `medicine` - Медицина
+         *     * `beauty` - Красота и уход
+         *     * `law` - Право и финансы
+         *     * `education` - Образование и репетиторство
+         *     * `psychology` - Психология и коучинг
+         *     * `sport` - Спорт и здоровье
+         *     * `home` - Ремонт и бытовые услуги
+         *     * `creative` - Творчество
+         *     * `it` - IT
+         *     * `other` - Другое
+         * @enum {string}
+         */
+        SphereEnum: "medicine" | "beauty" | "law" | "education" | "psychology" | "sport" | "home" | "creative" | "it" | "other";
         SpokenLanguage: {
             readonly id: number;
             name: string;
@@ -1154,14 +1320,22 @@ export interface components {
          */
         StatusEnum: "pending" | "done" | "failed";
         /**
-         * @description * `developer` - developer
+         * @description * `specialist` - specialist
+         *     * `developer` - developer
          *     * `designer` - designer
          *     * `creator` - creator
          *     * `student` - student
          *     * `minimal` - minimal
          * @enum {string}
          */
-        TemplateEnum: "developer" | "designer" | "creator" | "student" | "minimal";
+        TemplateEnum: "specialist" | "developer" | "designer" | "creator" | "student" | "minimal";
+        /** @description Tweaks on top of the theme. An empty value means "as in the theme" and is not stored. */
+        ThemeCustom: {
+            accent?: string;
+            background?: string;
+            font?: components["schemas"]["FontEnum"] | components["schemas"]["BlankEnum"];
+            buttons?: components["schemas"]["ButtonsEnum"] | components["schemas"]["BlankEnum"];
+        };
         /**
          * @description * `minimal` - Минимализм
          *     * `dark` - Тёмная
@@ -2067,6 +2241,38 @@ export interface operations {
             };
         };
     };
+    me_onboarding_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Onboarding"];
+                "application/x-www-form-urlencoded": components["schemas"]["Onboarding"];
+                "multipart/form-data": components["schemas"]["Onboarding"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description No response body */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     me_profile_retrieve: {
         parameters: {
             query?: never;
@@ -2341,6 +2547,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    me_reviews_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"][];
+                };
+            };
+        };
+    };
+    me_reviews_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this review. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    me_reviews_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this review. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReview"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReview"];
+                "multipart/form-data": components["schemas"]["PatchedReview"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
             };
         };
     };
@@ -2621,6 +2895,32 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PublicProfile"];
                 };
+            };
+        };
+    };
+    profiles_reviews_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewSubmit"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReviewSubmit"];
+                "multipart/form-data": components["schemas"]["ReviewSubmit"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

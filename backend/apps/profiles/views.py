@@ -1,6 +1,6 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Prefetch
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, mixins, status, viewsets
@@ -9,6 +9,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .images import process_image
@@ -19,11 +20,13 @@ from .models import (
     Link,
     Profile,
     Project,
+    Review,
     Service,
     Skill,
     SpokenLanguage,
     create_default_blocks,
 )
+from .onboarding import OnboardingSerializer, apply_onboarding
 from .serializers import (
     ApplyTemplateSerializer,
     BlockSerializer,
@@ -35,6 +38,8 @@ from .serializers import (
     ProjectSerializer,
     PublicProfileSerializer,
     ReorderSerializer,
+    ReviewSerializer,
+    ReviewSubmitSerializer,
     ServiceSerializer,
     SitemapEntrySerializer,
     SkillSerializer,
@@ -100,6 +105,25 @@ class MyAvatarView(APIView):
     def delete(self, request):
         profile = get_own_profile(request)
         delete_image(profile, "avatar")
+        return Response(ProfileSerializer(profile).data)
+
+
+class MyOnboardingView(APIView):
+    """Applies the sign-up survey in one go (sent right after registration)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=OnboardingSerializer, responses={200: ProfileSerializer, 409: None})
+    def post(self, request):
+        payload = OnboardingSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        profile = get_own_profile(request)
+        if profile.onboarded_at:
+            return Response(
+                {"detail": "Страница уже создана: изменения вносятся в личном кабинете."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        profile = apply_onboarding(profile, payload.validated_data)
         return Response(ProfileSerializer(profile).data)
 
 
@@ -240,6 +264,53 @@ class MyLanguagesViewSet(OwnedOrderedViewSet):
     limit = 15
 
 
+class MyReviewsViewSet(
+    mixins.ListModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Reviews of the current user's page: approve, hide or delete. New ones come from clients."""
+
+    serializer_class = ReviewSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "patch", "delete"]
+    pagination_class = None
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Review.objects.none()
+        return Review.objects.filter(profile__user=self.request.user)
+
+
+def published_profile(username: str, queryset=None) -> Profile:
+    return get_object_or_404(
+        queryset if queryset is not None else Profile.objects.all(),
+        user__username=username.lower(),
+        user__is_active=True,
+        is_published=True,
+    )
+
+
+class PublicReviewCreateView(APIView):
+    """A client leaves a review by the page's link. It waits for the owner's approval."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "review"
+
+    @extend_schema(request=ReviewSubmitSerializer, responses={201: None})
+    def post(self, request, username):
+        profile = published_profile(username)
+        review = ReviewSubmitSerializer(data=request.data)
+        review.is_valid(raise_exception=True)
+        honeypot = review.validated_data.pop("website", "")
+        if not honeypot:
+            review.save(profile=profile)
+        # A bot gets the same answer, so it has nothing to adapt to
+        return Response(status=status.HTTP_201_CREATED)
+
+
 class SitemapView(APIView):
     """Published profiles for sitemap.xml."""
 
@@ -267,10 +338,10 @@ class PublicProfileView(generics.RetrieveAPIView):
             "education",
             "languages",
             "services",
+            Prefetch(
+                "reviews",
+                queryset=Review.objects.filter(is_approved=True),
+                to_attr="approved_reviews",
+            ),
         )
-        return get_object_or_404(
-            queryset,
-            user__username=self.kwargs["username"].lower(),
-            user__is_active=True,
-            is_published=True,
-        )
+        return published_profile(self.kwargs["username"], queryset)

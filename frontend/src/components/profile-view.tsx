@@ -1,6 +1,6 @@
 // The public page, rendered from blocks. No hooks: used by the server-rendered /@username
 // page and by the client-side live preview in the dashboard builder.
-import { ExternalLinkIcon, MapPinIcon, StarIcon } from "lucide-react";
+import { ExternalLinkIcon, MapPinIcon, PenLineIcon, StarIcon, UserRoundPlusIcon } from "lucide-react";
 import NextLink from "next/link";
 import { LinkIcon } from "@/components/link-icon";
 import {
@@ -12,9 +12,10 @@ import {
 } from "@/components/profile-blocks";
 import { StickyAction } from "@/components/sticky-action";
 import { contactButtons } from "@/lib/contacts";
-import type { Project, PublicGitHub, PublicProfile } from "@/lib/api";
+import type { Project, PublicGitHub, PublicProfile, PublicReview, ReviewStats } from "@/lib/api";
 import { type AnyBlock, type BlockConfigs, blockTitle } from "@/lib/blocks";
-import { THEMES } from "@/lib/themes";
+import { formatRating, reviewDate, reviewsCount } from "@/lib/reviews";
+import { customThemeStyle, THEME_FONTS, THEMES } from "@/lib/themes";
 import { educationPeriod, experiencePeriod, LEVEL_LABELS } from "@/lib/resume";
 import { displayUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -25,30 +26,41 @@ type Props = {
   profile: ProfileViewData;
   /** Dashboard preview: show hints for blocks that have no data yet */
   preview?: boolean;
+  /** Preview hints to use instead of the dashboard ones (the sign-up survey has no sections yet) */
+  hints?: Partial<Record<AnyBlock["type"], string>>;
   className?: string;
 };
 
 type Theme = (typeof THEMES)[keyof typeof THEMES];
 
-export function ProfileView({ profile, preview, className }: Props) {
+export function ProfileView({ profile, preview, hints, className }: Props) {
   const themeName = profile.theme ?? "minimal";
   const theme = THEMES[themeName];
+  const custom = profile.theme_custom;
   const main = contactButtons(profile)[0];
   const sticky = !preview && main;
   return (
     <div
       data-profile-theme={themeName}
-      className={cn("bg-background text-foreground", theme.page, theme.font, className)}
+      data-buttons={custom?.buttons || undefined}
+      style={customThemeStyle(custom)}
+      className={cn(
+        // A long word or link without spaces wraps instead of widening the page
+        "bg-background text-foreground wrap-anywhere",
+        theme.page,
+        custom?.font ? THEME_FONTS[custom.font].className : theme.font,
+        className,
+      )}
     >
       <div className={cn("mx-auto flex w-full max-w-2xl flex-col gap-10 px-5 py-14", sticky && "max-sm:pb-32")}>
         {profile.blocks.map((block) =>
           preview ? (
             // Anchor for the builder: clicking a block there scrolls the preview here
             <div key={block.id} data-preview-block={block.id} className="preview-block">
-              <BlockView block={block} profile={profile} preview={preview} theme={theme} />
+              <BlockView block={block} profile={profile} preview={preview} hints={hints} theme={theme} />
             </div>
           ) : (
-            <BlockView key={block.id} block={block} profile={profile} preview={preview} theme={theme} />
+            <BlockView key={block.id} block={block} profile={profile} preview={preview} hints={hints} theme={theme} />
           ),
         )}
         <footer className="pt-6 text-center text-xs text-muted-foreground">
@@ -63,7 +75,8 @@ export function ProfileView({ profile, preview, className }: Props) {
   );
 }
 
-function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme: Theme } & Props) {
+function BlockView({ block, profile, preview, hints, theme }: { block: AnyBlock; theme: Theme } & Props) {
+  const hint = hints?.[block.type];
   switch (block.type) {
     case "profile":
       return <HeaderBlock profile={profile} theme={theme} />;
@@ -71,7 +84,7 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
       return profile.links.length ? (
         <LinksBlock links={profile.links} config={block.config} theme={theme} />
       ) : (
-        <Placeholder show={preview}>Нет видимых ссылок</Placeholder>
+        <Placeholder show={preview} hint={hint}>Нет видимых ссылок</Placeholder>
       );
     case "text":
       return block.config.body || block.config.title ? (
@@ -79,7 +92,7 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
           <p className="whitespace-pre-line">{block.config.body}</p>
         </Section>
       ) : (
-        <Placeholder show={preview}>Пустой текстовый блок: заполните его в настройках</Placeholder>
+        <Placeholder show={preview} hint={hint}>Пустой текстовый блок: заполните его в настройках</Placeholder>
       );
     case "projects": {
       const projects = block.config.featured_only ? profile.projects.filter((p) => p.is_featured) : profile.projects;
@@ -88,7 +101,7 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
           <ProjectsGrid projects={projects} theme={theme} />
         </Section>
       ) : (
-        <Placeholder show={preview}>
+        <Placeholder show={preview} hint={hint}>
           {block.config.featured_only ? "Нет избранных проектов" : "Нет проектов"}
         </Placeholder>
       );
@@ -105,7 +118,7 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
           </div>
         </Section>
       ) : (
-        <Placeholder show={preview}>Нет навыков</Placeholder>
+        <Placeholder show={preview} hint={hint}>Нет навыков</Placeholder>
       );
     case "experience":
       return profile.experience.length ? (
@@ -126,7 +139,7 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
           </ol>
         </Section>
       ) : (
-        <Placeholder show={preview}>Добавьте опыт работы в разделе «Резюме»</Placeholder>
+        <Placeholder show={preview} hint={hint}>Добавьте опыт работы в разделе «Резюме»</Placeholder>
       );
     case "education":
       return profile.education.length ? (
@@ -147,7 +160,7 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
           </ol>
         </Section>
       ) : (
-        <Placeholder show={preview}>Добавьте образование в разделе «Резюме»</Placeholder>
+        <Placeholder show={preview} hint={hint}>Добавьте образование в разделе «Резюме»</Placeholder>
       );
     case "languages":
       return profile.languages.length ? (
@@ -161,7 +174,7 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
           </ul>
         </Section>
       ) : (
-        <Placeholder show={preview}>Добавьте языки в разделе «Резюме»</Placeholder>
+        <Placeholder show={preview} hint={hint}>Добавьте языки в разделе «Резюме»</Placeholder>
       );
     case "github":
       return profile.github ? (
@@ -169,7 +182,7 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
           <GitHubBlock github={profile.github} theme={theme} />
         </Section>
       ) : (
-        <Placeholder show={preview}>Подключите GitHub в разделе «Импорт»</Placeholder>
+        <Placeholder show={preview} hint={hint}>Подключите GitHub в разделе «Импорт»</Placeholder>
       );
     case "contact": {
       const buttons = contactButtons(profile);
@@ -178,11 +191,10 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
           title={blockTitle(block)}
           text={block.config.text}
           buttons={buttons}
-          phone={profile.phone}
           theme={theme}
         />
       ) : (
-        <Placeholder show={preview}>Добавьте телефон, WhatsApp или Telegram в разделе «Контакты»</Placeholder>
+        <Placeholder show={preview} hint={hint}>Добавьте телефон, WhatsApp или Telegram в разделе «Контакты»</Placeholder>
       );
     }
     case "services":
@@ -191,7 +203,15 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
           <ServicesBlock services={profile.services} theme={theme} />
         </Section>
       ) : (
-        <Placeholder show={preview}>Добавьте услуги и цены в разделе «Услуги»</Placeholder>
+        <Placeholder show={preview} hint={hint}>Добавьте услуги и цены в разделе «Услуги»</Placeholder>
+      );
+    case "reviews":
+      return profile.reviews?.length ? (
+        <Section title={blockTitle(block)} theme={theme}>
+          <ReviewsBlock reviews={profile.reviews} stats={profile.review_stats} username={profile.username} theme={theme} />
+        </Section>
+      ) : (
+        <Placeholder show={preview} hint={hint}>Отзывов пока нет: отправьте клиентам ссылку из раздела «Отзывы»</Placeholder>
       );
     case "location":
       return hasLocation(profile) ? (
@@ -199,7 +219,7 @@ function BlockView({ block, profile, preview, theme }: { block: AnyBlock; theme:
           <LocationBlock profile={profile} theme={theme} />
         </Section>
       ) : (
-        <Placeholder show={preview}>Укажите адрес или часы работы в разделе «Контакты»</Placeholder>
+        <Placeholder show={preview} hint={hint}>Укажите адрес или часы работы в разделе «Контакты»</Placeholder>
       );
   }
 }
@@ -213,11 +233,11 @@ function Section({ title, theme, children }: { title?: string; theme: Theme; chi
   );
 }
 
-function Placeholder({ show, children }: { show?: boolean; children: React.ReactNode }) {
+function Placeholder({ show, hint, children }: { show?: boolean; hint?: string; children: React.ReactNode }) {
   if (!show) return null;
   return (
     <div className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-      {children}
+      {hint ?? children}
     </div>
   );
 }
@@ -268,6 +288,15 @@ function HeaderBlock({ profile, theme }: { profile: ProfileViewData; theme: Them
       )}
       {profile.bio && <p className="max-w-prose whitespace-pre-line">{profile.bio}</p>}
       {main && <PrimaryButton button={main} main className="mt-2 w-full max-w-xs" />}
+      {(profile.phone || profile.whatsapp || profile.telegram || profile.contact_email) && (
+        // A .vcf file: phones offer to add it to the contacts right away
+        <a
+          href={`/@${profile.username}/contact.vcf`}
+          className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <UserRoundPlusIcon className="size-4" /> Сохранить контакт
+        </a>
+      )}
     </header>
   );
 }
@@ -293,6 +322,7 @@ function LinksBlock({
             data-track-link={link.id}
             title={link.title}
             aria-label={link.title}
+            data-shape
             className={cn("flex size-11 items-center justify-center transition-all", theme.iconLink)}
           >
             <LinkIcon icon={link.icon ?? "website"} className="size-5" />
@@ -310,6 +340,7 @@ function LinksBlock({
           target="_blank"
           rel="noreferrer"
           data-track-link={link.id}
+          data-shape
           className={cn("flex items-center gap-3 px-4 py-3 font-medium transition-all", theme.link)}
         >
           <LinkIcon icon={link.icon ?? "website"} />
@@ -355,6 +386,76 @@ function ProjectsGrid({ projects, theme }: { projects: Project[]; theme: Theme }
           </div>
         </article>
       ))}
+    </div>
+  );
+}
+
+function Stars({ rating, className }: { rating: number; className?: string }) {
+  return (
+    <span className={cn("flex gap-0.5", className)} role="img" aria-label={`Оценка ${rating} из 5`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <StarIcon
+          key={i}
+          className={cn("size-[1em]", i <= Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40")}
+        />
+      ))}
+    </span>
+  );
+}
+
+// The first few are shown, the rest fold under a native <details>: no client JS on the page
+const REVIEWS_SHOWN = 3;
+
+function ReviewsBlock({
+  reviews,
+  stats,
+  username,
+  theme,
+}: {
+  reviews: PublicReview[];
+  stats: ReviewStats;
+  username: string;
+  theme: Theme;
+}) {
+  const card = (review: PublicReview) => (
+    <li key={review.id} className={cn("flex flex-col gap-2 p-4", theme.card)}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="font-medium">{review.author_name}</span>
+        <Stars rating={review.rating} className="text-sm" />
+      </div>
+      <p className="text-sm whitespace-pre-line">{review.text}</p>
+      <time dateTime={review.created_at} className="text-xs text-muted-foreground">
+        {reviewDate(review.created_at)}
+      </time>
+    </li>
+  );
+  const rest = reviews.slice(REVIEWS_SHOWN);
+  return (
+    <div className="flex flex-col gap-4">
+      {stats.average !== null && (
+        <div className="flex items-center gap-3">
+          <span className="text-3xl font-semibold tabular-nums">{formatRating(stats.average)}</span>
+          <span className="flex flex-col gap-0.5">
+            <Stars rating={stats.average} className="text-base" />
+            <span className="text-sm text-muted-foreground">{reviewsCount(stats.count)}</span>
+          </span>
+        </div>
+      )}
+      <ul className="flex flex-col gap-3">{reviews.slice(0, REVIEWS_SHOWN).map(card)}</ul>
+      {rest.length > 0 && (
+        <details className="group">
+          <summary className="cursor-pointer list-none text-sm font-medium text-muted-foreground hover:text-foreground group-open:hidden">
+            Ещё {reviewsCount(rest.length)}
+          </summary>
+          <ul className="flex flex-col gap-3">{rest.map(card)}</ul>
+        </details>
+      )}
+      <a
+        href={`/@${username}/review`}
+        className="flex items-center gap-1.5 self-start text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <PenLineIcon className="size-4" /> Оставить отзыв
+      </a>
     </div>
   );
 }

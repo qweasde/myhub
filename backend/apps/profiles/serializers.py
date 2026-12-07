@@ -15,6 +15,7 @@ from .models import (
     Link,
     Profile,
     Project,
+    Review,
     Service,
     Skill,
     SpokenLanguage,
@@ -37,6 +38,7 @@ class FileUrlField(serializers.Field):
 
 
 TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def normalize_phone(value: str) -> str:
@@ -68,9 +70,31 @@ class HourSerializer(serializers.Serializer):
         return attrs
 
 
+class ThemeCustomSerializer(serializers.Serializer):
+    """Tweaks on top of the theme. An empty value means "as in the theme" and is not stored."""
+
+    accent = serializers.RegexField(HEX_COLOR, required=False, allow_blank=True)
+    background = serializers.RegexField(HEX_COLOR, required=False, allow_blank=True)
+    font = serializers.ChoiceField(
+        choices=["sans", "serif", "mono", "display"], required=False, allow_blank=True
+    )
+    buttons = serializers.ChoiceField(
+        choices=["square", "rounded", "pill"], required=False, allow_blank=True
+    )
+
+    def to_internal_value(self, data):
+        values = super().to_internal_value(data)
+        return {
+            key: value.lower() if key in ("accent", "background") else value
+            for key, value in values.items()
+            if value
+        }
+
+
 class ProfileSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source="user.username", read_only=True)
     avatar = FileUrlField()
+    theme_custom = ThemeCustomSerializer(required=False)
     work_formats = serializers.ListField(
         child=serializers.ChoiceField(choices=Profile.WorkFormat.choices),
         required=False,
@@ -92,7 +116,11 @@ class ProfileSerializer(serializers.ModelSerializer):
             "contact_email",
             "avatar",
             "theme",
+            "theme_custom",
             "is_published",
+            "sphere",
+            "goal",
+            "section_overrides",
             "status",
             "phone",
             "whatsapp",
@@ -105,6 +133,15 @@ class ProfileSerializer(serializers.ModelSerializer):
             "visit_area",
             "hours",
         ]
+
+    def validate_section_overrides(self, value):
+        if not isinstance(value, dict) or len(value) > 30:
+            raise serializers.ValidationError("Ожидается словарь «раздел: да/нет».")
+        if not all(
+            isinstance(k, str) and len(k) <= 30 and isinstance(v, bool) for k, v in value.items()
+        ):
+            raise serializers.ValidationError("Ожидается словарь «раздел: да/нет».")
+        return value
 
     def validate_phone(self, value):
         return normalize_phone(value)
@@ -342,7 +379,7 @@ class SitemapEntrySerializer(serializers.Serializer):
 
 class ApplyTemplateSerializer(serializers.Serializer):
     template = serializers.ChoiceField(
-        choices=["developer", "designer", "creator", "student", "minimal"]
+        choices=["specialist", "developer", "designer", "creator", "student", "minimal"]
     )
 
 
@@ -402,6 +439,7 @@ BLOCK_CONFIGS = {
     Block.Type.GITHUB: TitledConfig,
     Block.Type.SERVICES: TitledConfig,
     Block.Type.LOCATION: TitledConfig,
+    Block.Type.REVIEWS: TitledConfig,
 }
 
 
@@ -436,6 +474,47 @@ class BlockSerializer(serializers.ModelSerializer):
         return attrs
 
 
+# --- Reviews ---------------------------------------------------------------
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    """The owner's view: only approval can be changed, the text is the client's."""
+
+    class Meta:
+        model = Review
+        fields = ["id", "author_name", "rating", "text", "is_approved", "created_at"]
+        read_only_fields = ["author_name", "rating", "text", "created_at"]
+
+
+class ReviewSubmitSerializer(serializers.ModelSerializer):
+    # Honeypot: hidden from people by the form, bots fill it in
+    website = serializers.CharField(required=False, allow_blank=True, write_only=True)
+
+    class Meta:
+        model = Review
+        fields = ["author_name", "rating", "text", "website"]
+
+    def validate_author_name(self, value):
+        return value.strip()
+
+    def validate_text(self, value):
+        value = value.strip()
+        if len(value) < 10:
+            raise serializers.ValidationError("Напишите хотя бы пару слов.")
+        return value
+
+
+class PublicReviewSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Review
+        fields = ["id", "author_name", "rating", "text", "created_at"]
+
+
+class ReviewStatsSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    average = serializers.FloatField(allow_null=True)
+
+
 class PublicBlockSerializer(serializers.ModelSerializer):
     class Meta:
         model = Block
@@ -467,9 +546,15 @@ class PublicProfileSerializer(ProfileSerializer):
     languages = SpokenLanguageSerializer(many=True, read_only=True)
     services = ServiceSerializer(many=True, read_only=True)
     github = serializers.SerializerMethodField()
+    reviews = serializers.SerializerMethodField()
+    review_stats = serializers.SerializerMethodField()
 
     class Meta(ProfileSerializer.Meta):
-        fields = [f for f in ProfileSerializer.Meta.fields if f != "is_published"] + [
+        fields = [
+            f
+            for f in ProfileSerializer.Meta.fields
+            if f not in ("is_published", "goal", "section_overrides")
+        ] + [
             "blocks",
             "links",
             "projects",
@@ -479,6 +564,8 @@ class PublicProfileSerializer(ProfileSerializer):
             "languages",
             "services",
             "github",
+            "reviews",
+            "review_stats",
         ]
 
     @extend_schema_field(PublicGitHubSerializer(allow_null=True))
@@ -492,6 +579,22 @@ class PublicProfileSerializer(ProfileSerializer):
     def get_blocks(self, profile):
         visible = [block for block in profile.blocks.all() if block.is_visible]
         return PublicBlockSerializer(visible, many=True).data
+
+    # Approved reviews come prefetched as `approved_reviews` (see PublicProfileView)
+    def _approved(self, profile):
+        if hasattr(profile, "approved_reviews"):
+            return profile.approved_reviews
+        return list(profile.reviews.filter(is_approved=True))
+
+    @extend_schema_field(PublicReviewSerializer(many=True))
+    def get_reviews(self, profile):
+        return PublicReviewSerializer(self._approved(profile)[:50], many=True).data
+
+    @extend_schema_field(ReviewStatsSerializer)
+    def get_review_stats(self, profile):
+        reviews = self._approved(profile)
+        average = round(sum(r.rating for r in reviews) / len(reviews), 1) if reviews else None
+        return {"count": len(reviews), "average": average}
 
     @extend_schema_field(PublicLinkSerializer(many=True))
     def get_links(self, profile):

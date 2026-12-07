@@ -1,6 +1,8 @@
-import { FileTextIcon, GripVerticalIcon, QrCodeIcon } from "lucide-react";
+import { CheckCheckIcon, FileTextIcon, GripVerticalIcon, QrCodeIcon } from "lucide-react";
 import { exampleByKey } from "@/components/landing/examples-data";
 import { Phone } from "@/components/landing/phone";
+import type { ProfileViewData } from "@/components/profile-view";
+import { profileDescription, profileTitle } from "@/lib/profile-text";
 import { THEME_NAMES, THEMES } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
@@ -115,22 +117,57 @@ function QrVisual() {
   );
 }
 
-function LinkPreviewVisual() {
+// The OG image is drawn at its real size (as app/u/[username]/opengraph-image.tsx does) and zoomed down
+const OG_SIZE = { width: 1200, height: 630 };
+const OG_PREVIEW_WIDTH = 252;
+
+/** A miniature of the image crawlers get for a profile link. */
+function OgImageMini({ profile }: { profile: ProfileViewData }) {
+  const zoom = OG_PREVIEW_WIDTH / OG_SIZE.width;
   return (
-    <div className="flex flex-col gap-2" aria-hidden>
-      <div className="self-end rounded-2xl rounded-br-md bg-cobalt px-4 py-2 text-sm text-white">Вот моё портфолио</div>
-      <div className="w-full max-w-xs self-end overflow-hidden rounded-2xl rounded-tr-md bg-white ring-1 ring-ink/5 shadow-[0_10px_24px_-14px_rgb(14_16_21/0.3)]">
-        <div className="flex items-center gap-3 bg-[#faf6f0] p-4">
-          <span className="size-12 shrink-0 rounded-full bg-linear-to-br from-[#e07a4f] to-[#8a3b2a]" />
-          <span className="flex flex-col">
-            <span className="text-sm font-semibold text-ink">Вера Соколова</span>
-            <span className="text-xs text-ink/60">Продуктовый дизайнер</span>
-          </span>
+    <div
+      className="mt-2 overflow-hidden rounded-md ring-1 ring-ink/10"
+      style={{ width: OG_PREVIEW_WIDTH, height: Math.round(OG_SIZE.height * zoom) }}
+    >
+      <div
+        className="flex flex-col justify-between bg-linear-135 from-[#fafafa] to-[#ececec] p-[72px] font-sans text-[#171717]"
+        style={{ ...OG_SIZE, zoom }}
+      >
+        <div className="flex items-center gap-10">
+          {/* eslint-disable-next-line @next/next/no-img-element -- inline data URL of the example */}
+          {profile.avatar && <img src={profile.avatar} alt="" className="size-[140px] rounded-full" />}
+          <div className="flex flex-col gap-2">
+            <div className="text-[64px] leading-[1.1] font-bold">{profile.display_name}</div>
+            <div className="text-[34px] text-[#525252]">{profile.profession}</div>
+          </div>
         </div>
-        <div className="border-l-2 border-cobalt px-3 py-2 text-xs">
-          <span className="font-medium text-cobalt">MyHub</span>
-          <span className="block text-ink/60">myhub.site/@vera</span>
+        <div className="flex justify-between text-[28px] text-[#737373]">
+          <div>myhub.site/@{profile.username}</div>
+          <div className="font-bold text-[#171717]">MyHub</div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** The link sent in a chat, unfurled the way the dashboard's "Так ссылка выглядит в мессенджерах" shows it. */
+function LinkPreviewVisual() {
+  const { profile } = exampleByKey("designer");
+  return (
+    <div className="flex justify-end" aria-hidden>
+      <div className="w-[284px] max-w-full rounded-2xl rounded-br-md bg-white p-2 shadow-[0_10px_24px_-14px_rgb(14_16_21/0.3)] ring-1 ring-ink/5">
+        <p className="px-1.5 pt-0.5 text-sm text-ink">
+          Вот моё портфолио <span className="text-[#2a78d6]">myhub.site/@{profile.username}</span>
+        </p>
+        <div className="mt-1.5 rounded-lg border-l-[3px] border-[#2a78d6] bg-[#2a78d6]/7 py-2 pr-2 pl-2.5">
+          <p className="text-xs font-medium text-[#2a78d6]">MyHub</p>
+          <p className="mt-0.5 text-[13px] leading-snug font-semibold text-ink">{profileTitle(profile)}</p>
+          <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-ink/60">{profileDescription(profile)}</p>
+          <OgImageMini profile={profile} />
+        </div>
+        <p className="mt-1 flex items-center justify-end gap-0.5 px-1 text-[10px] text-ink/40">
+          12:04 <CheckCheckIcon className="size-3.5 text-[#2a78d6]" />
+        </p>
       </div>
     </div>
   );
@@ -138,8 +175,8 @@ function LinkPreviewVisual() {
 
 function LivePreviewVisual() {
   return (
-    <div className="flex h-44 gap-3 overflow-hidden" aria-hidden>
-      <div className="flex flex-1 flex-col gap-2 rounded-2xl bg-white/70 p-3 ring-1 ring-ink/5">
+    <div className="flex gap-3" aria-hidden>
+      <div className="flex flex-1 flex-col gap-2 self-start rounded-2xl bg-white/70 p-3 ring-1 ring-ink/5">
         <span className="text-[11px] text-ink/50">Профессия</span>
         <span className="flex h-8 items-center rounded-lg px-2 text-xs text-ink ring-2 ring-cobalt/60">
           Продуктовый дизайнер
@@ -148,9 +185,7 @@ function LivePreviewVisual() {
         <span className="mt-1 text-[11px] text-ink/50">Город</span>
         <span className="flex h-8 items-center rounded-lg px-2 text-xs text-ink ring-1 ring-ink/10">Санкт-Петербург</span>
       </div>
-      <div className="-mb-24 w-[150px] shrink-0">
-        <Phone profile={exampleByKey("designer").profile} width={130} height={250} />
-      </div>
+      <Phone profile={exampleByKey("designer").profile} width={130} height={250} />
     </div>
   );
 }

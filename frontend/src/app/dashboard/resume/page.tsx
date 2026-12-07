@@ -20,14 +20,16 @@ import { ApiError, type Education, type Experience, type LanguageLevel } from "@
 import { type CollectionName, useCollection } from "@/lib/queries";
 import { educationPeriod, experiencePeriod, LEVEL_LABELS } from "@/lib/resume";
 import { useMe } from "@/lib/session";
+import { useSphere } from "@/lib/use-sphere";
 
 export default function ResumePage() {
   const { data: me } = useMe();
+  const { copy } = useSphere();
   return (
     <>
       <PageHeader
-        title="Резюме"
-        description="Опыт, образование и языки. На странице показываются блоками, а целиком скачиваются в PDF."
+        title={copy.resumeTitle}
+        description={copy.resumeDescription}
         action={
           me && (
             <a href={`/u/${me.username}/resume.pdf`} className={buttonVariants({ variant: "outline" })}>
@@ -154,6 +156,7 @@ function ExperienceSection() {
 }
 
 function ExperienceDialog({ job, onClose }: { job?: Experience; onClose: () => void }) {
+  const { copy } = useSphere();
   const { create, update } = useCollection("experience");
   const form = useForm<ExperienceValues>({
     resolver: zodResolver(experienceSchema),
@@ -194,8 +197,8 @@ function ExperienceDialog({ job, onClose }: { job?: Experience; onClose: () => v
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
           <FieldGroup>
-            <TextField control={form.control} name="position" label="Должность" placeholder="Backend developer" />
-            <TextField control={form.control} name="company" label="Компания" placeholder="ООО «Ромашка»" />
+            <TextField control={form.control} name="position" label="Должность" placeholder={copy.positionPlaceholder} />
+            <TextField control={form.control} name="company" label="Компания" placeholder={copy.companyPlaceholder} />
             <TextField control={form.control} name="location" label="Город или формат" placeholder="Москва, удалённо" />
             <div className="grid grid-cols-2 gap-4">
               <TextField control={form.control} name="start" label="Начало" type="month" />
@@ -216,7 +219,7 @@ function ExperienceDialog({ job, onClose }: { job?: Experience; onClose: () => v
               name="description"
               label="Чем занимались"
               multiline
-              placeholder="Задачи и результаты: что сделали, что улучшили, с какими технологиями"
+              placeholder="Чем занимались и каких результатов добились"
             />
             <FieldError errors={[form.formState.errors.root]} />
           </FieldGroup>

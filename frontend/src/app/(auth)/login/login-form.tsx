@@ -27,7 +27,7 @@ function safeNext(next: string | null) {
 
 type Props = {
   className?: string;
-  /** In the landing dialog: switch to sign-up in place instead of going to /register */
+  /** In the landing dialog: start the survey from here instead of linking to /start */
   onSwitchMode?: () => void;
 };
 
@@ -81,7 +81,7 @@ export function LoginForm({ className, onSwitchMode }: Props) {
                 Регистрация
               </button>
             ) : (
-              <Link href="/register" className="hover:text-foreground">
+              <Link href="/start" className="hover:text-foreground">
                 Регистрация
               </Link>
             )}

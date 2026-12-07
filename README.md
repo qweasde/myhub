@@ -13,15 +13,20 @@
 
 ## Запуск для разработки
 
-Инфраструктура и Django — в Docker, Next.js — локально. Docker Desktop на Windows/macOS теряет события изменения файлов из примонтированных папок, поэтому Next в контейнере не замечает новые файлы ([документация Next](https://nextjs.org/docs/app/guides/local-development#2-avoid-common-docker-pitfalls)). Django это не касается: его автоперезагрузка опрашивает файлы сама.
+Всё работает в Docker, включая Next.js:
 
 ```bash
 cp backend/.env.example backend/.env
-docker compose up -d            # db, redis, minio, mailpit, backend, worker, beat
+docker compose up -d            # db, redis, minio, mailpit, backend, worker, beat, frontend
+```
 
-cd frontend
-npm install
-npm run dev                      # http://localhost:3000
+Сервисы с `restart: unless-stopped`: после первого запуска они поднимаются сами при старте Docker Desktop. Остановить всё: `docker compose stop`.
+
+Docker Desktop на Windows и macOS не передаёт в контейнер события изменения файлов, поэтому Next.js в Docker опрашивает файлы раз в секунду (`WATCH_POLL_MS` в `docker-compose.yml`, см. [документацию Next](https://nextjs.org/docs/app/guides/local-development)). Правки появляются через 1–2 секунды. Если нужна мгновенная перезагрузка, запустите фронтенд на хосте:
+
+```bash
+docker compose stop frontend
+cd frontend && npm install && npm run dev
 ```
 
 | Сервис | Адрес |
@@ -35,8 +40,6 @@ npm run dev                      # http://localhost:3000
 Суперпользователь: `docker compose exec backend python manage.py createsuperuser`
 
 Эталонный профиль `@demo` со всеми заполненными данными (вход `demo@myhub.site` / `demo-password-2026`): `docker compose exec backend python manage.py seed_demo`. Повторный запуск возвращает его к исходному виду; загруженное фото сохраняется. История просмотров и кликов для графиков: `docker compose exec backend python manage.py seed_demo_analytics` (только аналитика, профиль не трогает).
-
-Всё целиком в Docker, включая фронтенд (например, чтобы проверить сборку): `docker compose --profile full up --build`.
 
 Бэкенд без Docker:
 

@@ -8,11 +8,12 @@ import { Phone } from "@/components/landing/phone";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { TemplateName } from "@/lib/api";
-import { useApplyTemplate } from "@/lib/queries";
+import { useApplyTemplate, useProfile } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 // Same sets of blocks as backend/apps/profiles/starter_templates.py; previews reuse the landing examples
 const TEMPLATES: { name: TemplateName; label: string; hint: string; example: string }[] = [
+  { name: "specialist", label: "Специалист", hint: "Прайс, работы, отзывы, адрес и запись", example: "specialist" },
   { name: "developer", label: "Разработчик", hint: "Стек, проекты, GitHub, опыт", example: "developer" },
   { name: "designer", label: "Дизайнер", hint: "Кейсы с обложками и ссылки", example: "designer" },
   { name: "creator", label: "Автор", hint: "Крупные кнопки-ссылки и контакты", example: "photographer" },
@@ -21,7 +22,9 @@ const TEMPLATES: { name: TemplateName; label: string; hint: string; example: str
 ];
 
 export function TemplatePicker({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [selected, setSelected] = useState<TemplateName>("developer");
+  const { data: profile } = useProfile();
+  // The one that fits: a price list for those who work with clients, a portfolio for a job search
+  const [selected, setSelected] = useState<TemplateName>(profile?.goal === "job" ? "developer" : "specialist");
   const apply = useApplyTemplate();
 
   async function submit() {
@@ -40,10 +43,12 @@ export function TemplatePicker({ open, onOpenChange }: { open: boolean; onOpenCh
         <DialogHeader>
           <DialogTitle>Шаблон страницы</DialogTitle>
           <DialogDescription>
-            Шаблон задаёт тему и набор блоков. Ваши данные не меняются, текстовые блоки переедут в конец страницы.
+            Шаблон задаёт тему и набор блоков. Ваши данные не меняются: блоки с заполненными услугами,
+            адресом, отзывами и другим, которых нет в шаблоне, останутся на странице. Текстовые блоки переедут в
+            конец.
           </DialogDescription>
         </DialogHeader>
-        <div role="radiogroup" aria-label="Шаблоны" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div role="radiogroup" aria-label="Шаблоны" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {TEMPLATES.map((t) => {
             const active = t.name === selected;
             return (
